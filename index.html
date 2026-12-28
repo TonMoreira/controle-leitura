@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Estante — Aplicação web para controle de leitura de livros físicos com dashboard de métricas, progresso por página e busca de livros.">
+    <meta name="theme-color" content="#121110">
+    <title>Estante — Controle de Leitura</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23D97736'/%3E%3Cpath d='M18 19c0-2.2 1.8-4 4-4h9c2.2 0 4 1.8 4 4v28c0-2.2-1.8-4-4-4h-9c-2.2 0-4 1.8-4 4V19zm30 0c0-2.2-1.8-4-4-4h-9v28c0-2.2 1.8-4 4-4h9c2.2 0 4 1.8 4 4V19z' fill='none' stroke='%23FFF8F1' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <!-- ==========================================
+         AUTH SCREEN (LOGIN / CADASTRO)
+         ========================================== -->
+    <div id="auth-screen" class="auth-screen">
+        <div class="auth-ambient"></div>
+        <div class="auth-card">
+            <div class="auth-brand">
+                <div class="brand-mark">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <div>
+                    <h1 class="brand-title">Estante<span>.</span></h1>
+                    <p class="brand-subtitle">Seu controle pessoal de leitura física</p>
+                </div>
+            </div>
+
+            <div class="auth-tabs" role="tablist">
+                <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">
+                    Entrar
+                </button>
+                <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">
+                    Criar conta
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form" autocomplete="on">
+                <div class="form-group">
+                    <label for="login-email">E-mail ou usuário</label>
+                    <div class="input-icon">
+                        <i class="fa-regular fa-user"></i>
+                        <input id="login-email" type="text" placeholder="voce@exemplo.com" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password">Senha</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-lock"></i>
+                        <input id="login-password" type="password" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="password-toggle" data-target="login-password" aria-label="Mostrar senha">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input id="login-remember" type="checkbox" checked>
+                    <span>Manter conectado neste dispositivo</span>
+                </label>
+
+                <p id="login-error" class="form-error hidden" role="alert"></p>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                    <span>Entrar na minha estante</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form hidden" autocomplete="on">
+                <div class="form-group">
+                    <label for="register-name">Seu nome</label>
+                    <div class="input-icon">
+                        <i class="fa-regular fa-id-badge"></i>
+                        <input id="register-name" type="text" placeholder="Ex: Ewerton Moreira" required autocomplete="name">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-email">E-mail ou usuário</label>
+                    <div class="input-icon">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input id="register-email" type="text" placeholder="voce@exemplo.com" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-password">Senha</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-lock"></i>
+                        <input id="register-password" type="password" placeholder="Mínimo 4 caracteres" minlength="4" required autocomplete="new-password">
+                        <button type="button" class="password-toggle" data-target="register-password" aria-label="Mostrar senha">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="register-confirm">Confirmar senha</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <input id="register-confirm" type="password" placeholder="Repita sua senha" minlength="4" required autocomplete="new-password">
+                    </div>
+                </div>
+
+                <p id="register-error" class="form-error hidden" role="alert"></p>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                    <span>Criar minha conta</span>
+                    <i class="fa-solid fa-check"></i>
+                </button>
+            </form>
+
+            <p class="auth-note">
+                <i class="fa-solid fa-circle-info"></i>
+                Sua conta e biblioteca ficam salvas localmente neste navegador. Você pode exportar e importar backup em JSON quando quiser usar em outro dispositivo.
+            </p>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MAIN APPLICATION SHELL
+         ========================================== -->
+    <div id="app-shell" class="app-shell hidden">
+        <!-- Desktop Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="sidebar-brand">
+                    <div class="brand-mark small">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <span class="brand-title small">Estante<span>.</span></span>
+                </div>
+
+                <nav class="sidebar-nav" aria-label="Navegação principal">
+                    <button type="button" class="nav-item active" data-view="dashboard">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="library">
+                        <i class="fa-solid fa-book"></i>
+                        <span>Biblioteca</span>
+                        <span id="sidebar-book-count" class="nav-badge">0</span>
+                    </button>
+                </nav>
+
+                <button type="button" class="btn btn-primary btn-full sidebar-add-btn" data-open-add-modal>
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Adicionar livro</span>
+                </button>
+            </div>
+
+            <div class="sidebar-bottom">
+                <button type="button" class="sidebar-action" id="theme-toggle-desktop">
+                    <i class="fa-solid fa-sun"></i>
+                    <span>Tema claro</span>
+                </button>
+                <button type="button" class="sidebar-action" data-open-settings-modal>
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Conta e backup</span>
+                </button>
+
+                <div class="user-card">
+                    <div class="user-avatar" id="user-avatar-desktop">E</div>
+                    <div class="user-info">
+                        <strong id="user-name-desktop">Leitor</strong>
+                        <small id="user-email-desktop">usuario</small>
+                    </div>
+                    <button type="button" class="icon-btn" id="logout-btn-desktop" title="Sair da conta" aria-label="Sair da conta">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Top Bar -->
+        <header class="mobile-header">
+            <div class="sidebar-brand">
+                <div class="brand-mark small">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <span class="brand-title small">Estante<span>.</span></span>
+            </div>
+            <div class="mobile-header-actions">
+                <button type="button" class="icon-btn" id="theme-toggle-mobile" aria-label="Alternar tema">
+                    <i class="fa-solid fa-sun"></i>
+                </button>
+                <button type="button" class="icon-btn" data-open-settings-modal aria-label="Conta e backup">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- ========== VIEW 1: DASHBOARD ========== -->
+            <section id="view-dashboard" class="view active" aria-labelledby="dashboard-title">
+                <div class="page-header">
+                    <div>
+                        <p class="page-eyebrow" id="greeting-date">Seu painel de leitura</p>
+                        <h2 id="dashboard-title" class="page-title">Olá, <span id="greeting-name">Leitor</span></h2>
+                    </div>
+                    <button type="button" class="btn btn-primary desktop-only" data-open-add-modal>
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Adicionar livro</span>
+                    </button>
+                </div>
+
+                <!-- KPI Metric Cards -->
+                <div class="kpi-grid">
+                    <article class="kpi-card">
+                        <div class="kpi-icon accent">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div class="kpi-body">
+                            <span class="kpi-label">Livros na estante</span>
+                            <strong class="kpi-value" id="kpi-total-books">0</strong>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-icon amber">
+                            <i class="fa-solid fa-book-open-reader"></i>
+                        </div>
+                        <div class="kpi-body">
+                            <span class="kpi-label">Lendo agora</span>
+                            <strong class="kpi-value" id="kpi-reading-books">0</strong>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-icon sage">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                        <div class="kpi-body">
+                            <span class="kpi-label">Concluídos</span>
+                            <strong class="kpi-value" id="kpi-completed-books">0</strong>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-icon slate">
+                            <i class="fa-solid fa-file-lines"></i>
+                        </div>
+                        <div class="kpi-body">
+                            <span class="kpi-label">Páginas lidas</span>
+                            <strong class="kpi-value" id="kpi-pages-read">0</strong>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-icon plum">
+                            <i class="fa-solid fa-percent"></i>
+                        </div>
+                        <div class="kpi-body">
+                            <span class="kpi-label">Progresso geral</span>
+                            <strong class="kpi-value" id="kpi-overall-progress">0%</strong>
+                        </div>
+                    </article>
+
+                    <article class="kpi-card">
+                        <div class="kpi-icon flame">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                        <div class="kpi-body">
+                            <span class="kpi-label">Sequência ativa</span>
+                            <strong class="kpi-value" id="kpi-streak">0 dias</strong>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Annual Goal Card -->
+                <section class="panel goal-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3 class="panel-title">Meta de leitura <span id="goal-year">2026</span></h3>
+                            <p class="panel-subtitle" id="goal-subtitle">0 de 12 livros concluídos</p>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="edit-goal-btn">
+                            <i class="fa-solid fa-pen"></i>
+                            <span>Ajustar meta</span>
+                        </button>
+                    </div>
+                    <div class="progress-track lg">
+                        <div class="progress-fill sage" id="goal-progress-bar" style="width: 0%;"></div>
+                    </div>
+                    <div class="goal-footer">
+                        <span id="goal-percent">0% da meta atingida</span>
+                        <span id="goal-remaining">Faltam 12 livros</span>
+                    </div>
+                </section>
+
+                <!-- Charts Grid -->
+                <div class="charts-grid">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3 class="panel-title">Páginas lidas (7 dias)</h3>
+                                <p class="panel-subtitle" id="weekly-pages-summary">0 páginas nos últimos 7 dias</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="weekly-chart"></canvas>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3 class="panel-title">Status da biblioteca</h3>
+                                <p class="panel-subtitle">Distribuição dos seus livros</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper doughnut-wrapper">
+                            <canvas id="status-chart"></canvas>
+                            <div id="status-chart-empty" class="chart-empty">
+                                <i class="fa-solid fa-chart-pie"></i>
+                                <span>Adicione livros para ver a distribuição</span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Continue Reading -->
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3 class="panel-title">Continuar lendo</h3>
+                            <p class="panel-subtitle">Atualize rapidamente a página em que você parou</p>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" data-goto-view="library">
+                            <span>Ver biblioteca</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                    <div id="continue-reading-list" class="continue-list"></div>
+                </section>
+            </section>
+
+            <!-- ========== VIEW 2: LIBRARY ========== -->
+            <section id="view-library" class="view" aria-labelledby="library-title">
+                <div class="page-header">
+                    <div>
+                        <p class="page-eyebrow">Seus livros físicos</p>
+                        <h2 id="library-title" class="page-title">Biblioteca</h2>
+                    </div>
+                    <button type="button" class="btn btn-primary" data-open-add-modal>
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Adicionar livro</span>
+                    </button>
+                </div>
+
+                <!-- Library Controls (hidden when empty) -->
+                <div id="library-controls" class="library-controls hidden">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input id="library-search" type="search" placeholder="Filtrar por título, autor ou gênero...">
+                    </div>
+
+                    <div class="filter-row">
+                        <div class="filter-pills" role="group" aria-label="Filtrar por status">
+                            <button type="button" class="pill active" data-filter="all">Todos</button>
+                            <button type="button" class="pill" data-filter="reading">Lendo</button>
+                            <button type="button" class="pill" data-filter="want">Quero ler</button>
+                            <button type="button" class="pill" data-filter="completed">Concluídos</button>
+                        </div>
+
+                        <select id="library-sort" class="select-input" aria-label="Ordenar livros">
+                            <option value="updated">Atualizados recentemente</option>
+                            <option value="progress_desc">Maior progresso (%)</option>
+                            <option value="progress_asc">Menor progresso (%)</option>
+                            <option value="title_asc">Título (A–Z)</option>
+                            <option value="author_asc">Autor (A–Z)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="library-empty" class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fa-solid fa-book-bookmark"></i>
+                    </div>
+                    <h3>Sua biblioteca está vazia</h3>
+                    <p>Busque seus livros físicos pelo título ou autor, adicione à sua estante e acompanhe o progresso página por página.</p>
+                    <button type="button" class="btn btn-primary" data-open-add-modal>
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Adicionar primeiro livro</span>
+                    </button>
+                </div>
+
+                <!-- Filtered Empty State -->
+                <div id="library-no-results" class="empty-state compact hidden">
+                    <div class="empty-icon small">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </div>
+                    <h3>Nenhum livro encontrado</h3>
+                    <p>Tente outro termo de busca ou altere o filtro de status.</p>
+                </div>
+
+                <!-- Books Grid -->
+                <div id="library-grid" class="books-grid"></div>
+            </section>
+        </main>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="mobile-nav" aria-label="Navegação inferior">
+            <button type="button" class="mobile-nav-item active" data-view="dashboard">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Dashboard</span>
+            </button>
+            <button type="button" class="mobile-nav-fab" data-open-add-modal aria-label="Adicionar livro">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+            <button type="button" class="mobile-nav-item" data-view="library">
+                <i class="fa-solid fa-book"></i>
+                <span>Biblioteca</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==========================================
+         MODAL 1: ADD / SEARCH BOOKS
+         ========================================== -->
+    <div id="add-book-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="add-book-title">
+        <div class="modal-backdrop" data-close-modal="add-book-modal"></div>
+        <div class="modal-dialog modal-lg">
+            <div class="modal-header">
+                <div>
+                    <h3 id="add-book-title" class="modal-title">Adicionar livro</h3>
+                    <p class="modal-subtitle">Busque pelo nome, autor ou ISBN para adicionar à sua estante</p>
+                </div>
+                <button type="button" class="icon-btn" data-close-modal="add-book-modal" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-tabs">
+                <button type="button" class="modal-tab active" data-add-tab="search">
+                    <i class="fa-solid fa-magnifying-glass"></i> Buscar livro
+                </button>
+                <button type="button" class="modal-tab" data-add-tab="manual">
+                    <i class="fa-solid fa-pen-to-square"></i> Cadastro manual
+                </button>
+            </div>
+
+            <!-- Search Tab -->
+            <div id="add-tab-search" class="modal-body">
+                <form id="book-search-form" class="search-form">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input id="book-search-input" type="search" placeholder="Ex: Dom Casmurro, Hábitos Atômicos, Duna..." required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="book-search-btn">
+                        <span>Buscar</span>
+                    </button>
+                </form>
+
+                <div id="book-search-status" class="search-status">
+                    Digite o título, autor ou ISBN e clique em <strong>Buscar</strong>.
+                </div>
+
+                <div id="book-search-results" class="search-results"></div>
+            </div>
+
+            <!-- Manual Tab -->
+            <form id="manual-book-form" class="modal-body hidden">
+                <div class="form-grid">
+                    <div class="form-group span-2">
+                        <label for="manual-title">Título do livro *</label>
+                        <input id="manual-title" type="text" placeholder="Ex: O Pequeno Príncipe" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-author">Autor *</label>
+                        <input id="manual-author" type="text" placeholder="Ex: Antoine de Saint-Exupéry" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-pages">Total de páginas *</label>
+                        <input id="manual-pages" type="number" min="1" max="10000" placeholder="Ex: 240" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-category">Gênero / Categoria</label>
+                        <input id="manual-category" type="text" placeholder="Ex: Ficção, Biografia, Técnico">
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-publisher">Editora</label>
+                        <input id="manual-publisher" type="text" placeholder="Ex: Companhia das Letras">
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-year">Ano</label>
+                        <input id="manual-year" type="text" maxlength="4" placeholder="Ex: 2024">
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-isbn">ISBN</label>
+                        <input id="manual-isbn" type="text" placeholder="Opcional">
+                    </div>
+                    <div class="form-group span-2">
+                        <label for="manual-cover">URL da capa (opcional)</label>
+                        <input id="manual-cover" type="url" placeholder="https://...">
+                    </div>
+                    <div class="form-group span-2">
+                        <label for="manual-notes">Notas iniciais</label>
+                        <textarea id="manual-notes" rows="2" placeholder="Anotações sobre a edição física, onde comprou, etc."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer-inline">
+                    <button type="button" class="btn btn-ghost" data-close-modal="add-book-modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Adicionar à biblioteca</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL 2: BOOK DETAILS & PROGRESS
+         ========================================== -->
+    <div id="book-detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-book-title">
+        <div class="modal-backdrop" data-close-modal="book-detail-modal"></div>
+        <div class="modal-dialog modal-lg">
+            <div class="modal-header">
+                <div class="detail-header-title">
+                    <span id="detail-status-badge" class="status-badge">Quero ler</span>
+                    <h3 id="detail-book-title" class="modal-title">Título do Livro</h3>
+                    <p id="detail-book-author" class="modal-subtitle">Autor</p>
+                </div>
+                <button type="button" class="icon-btn" data-close-modal="book-detail-modal" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="book-detail-form" class="modal-body">
+                <div class="detail-hero">
+                    <div class="detail-cover-wrap" id="detail-cover-wrap"></div>
+
+                    <div class="detail-progress-box">
+                        <div class="detail-percent-row">
+                            <span class="detail-percent" id="detail-percent">0%</span>
+                            <span class="detail-pages-label" id="detail-pages-label">0 de 0 páginas</span>
+                        </div>
+                        <div class="progress-track lg">
+                            <div class="progress-fill" id="detail-progress-bar" style="width: 0%;"></div>
+                        </div>
+
+                        <div class="page-control-grid">
+                            <div class="form-group">
+                                <label for="detail-current-page">Página atual</label>
+                                <input id="detail-current-page" type="number" min="0" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="detail-total-pages">Total de páginas</label>
+                                <input id="detail-total-pages" type="number" min="1" value="1">
+                            </div>
+                        </div>
+
+                        <input id="detail-page-slider" class="range-slider" type="range" min="0" max="100" value="0" aria-label="Progresso em páginas">
+
+                        <div class="quick-page-btns">
+                            <button type="button" class="btn-chip" data-add-pages="1">+1 pág</button>
+                            <button type="button" class="btn-chip" data-add-pages="5">+5 págs</button>
+                            <button type="button" class="btn-chip" data-add-pages="10">+10 págs</button>
+                            <button type="button" class="btn-chip" data-add-pages="20">+20 págs</button>
+                            <button type="button" class="btn-chip accent" id="mark-completed-btn">
+                                <i class="fa-solid fa-check"></i> Concluir
+                            </button>
+                        </div>
+
+                        <div class="rating-row">
+                            <span>Sua avaliação:</span>
+                            <div class="star-rating" id="detail-star-rating" role="group" aria-label="Avaliação de 1 a 5 estrelas">
+                                <button type="button" data-star="1" aria-label="1 estrela"><i class="fa-solid fa-star"></i></button>
+                                <button type="button" data-star="2" aria-label="2 estrelas"><i class="fa-solid fa-star"></i></button>
+                                <button type="button" data-star="3" aria-label="3 estrelas"><i class="fa-solid fa-star"></i></button>
+                                <button type="button" data-star="4" aria-label="4 estrelas"><i class="fa-solid fa-star"></i></button>
+                                <button type="button" data-star="5" aria-label="5 estrelas"><i class="fa-solid fa-star"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-grid detail-meta-grid">
+                    <div class="form-group">
+                        <label for="detail-category">Gênero / Categoria</label>
+                        <input id="detail-category" type="text" placeholder="Ex: Ficção científica">
+                    </div>
+                    <div class="form-group">
+                        <label for="detail-publisher">Editora</label>
+                        <input id="detail-publisher" type="text" placeholder="Ex: Aleph">
+                    </div>
+                    <div class="form-group">
+                        <label for="detail-year">Ano</label>
+                        <input id="detail-year" type="text" maxlength="4" placeholder="Ex: 2021">
+                    </div>
+                    <div class="form-group">
+                        <label for="detail-isbn">ISBN</label>
+                        <input id="detail-isbn" type="text" placeholder="Opcional">
+                    </div>
+                    <div class="form-group span-2">
+                        <label for="detail-notes">Notas, citações e detalhes do livro físico</label>
+                        <textarea id="detail-notes" rows="3" placeholder="Escreva suas impressões, capítulo favorito ou observações..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer-split">
+                    <button type="button" class="btn btn-danger-ghost" id="delete-book-btn">
+                        <i class="fa-regular fa-trash-can"></i>
+                        <span>Remover livro</span>
+                    </button>
+                    <div class="footer-right">
+                        <button type="button" class="btn btn-ghost" data-close-modal="book-detail-modal">Fechar</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Salvar progresso</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL 3: SETTINGS & BACKUP
+         ========================================== -->
+    <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-backdrop" data-close-modal="settings-modal"></div>
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <div>
+                    <h3 id="settings-title" class="modal-title">Conta e backup</h3>
+                    <p class="modal-subtitle" id="settings-user-label">Gerencie sua meta e seus dados</p>
+                </div>
+                <button type="button" class="icon-btn" data-close-modal="settings-modal" aria-label="Fechar">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="modal-body settings-body">
+                <div class="settings-section">
+                    <label for="settings-goal-input">Meta anual de livros concluídos</label>
+                    <div class="inline-action">
+                        <input id="settings-goal-input" type="number" min="1" max="365" value="12">
+                        <button type="button" class="btn btn-primary" id="save-goal-btn">Salvar</button>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h4>Backup dos dados</h4>
+                    <p class="settings-hint">Exporte sua estante em JSON para guardar uma cópia ou importar no celular/PC.</p>
+                    <div class="backup-buttons">
+                        <button type="button" class="btn btn-secondary btn-full" id="export-data-btn">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Exportar backup (.json)</span>
+                        </button>
+                        <label class="btn btn-secondary btn-full file-btn">
+                            <i class="fa-solid fa-upload"></i>
+                            <span>Importar backup (.json)</span>
+                            <input id="import-data-input" type="file" accept="application/json,.json" hidden>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <button type="button" class="btn btn-danger-ghost btn-full" id="logout-btn-modal">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Sair da conta</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Chart.js for crisp responsive dashboard charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
