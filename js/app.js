@@ -1,7 +1,8 @@
 /* =====================================================
    ESTANTE — CONTROLE DE LEITURA
-   Aplicação web responsiva com login, busca de livros,
-   biblioteca vazia inicial e dashboard de métricas.
+   Blog público com rankings, login/cadastro, dashboard
+   com métricas e sugestões personalizadas, biblioteca e
+   busca aprimorada para títulos brasileiros.
    ===================================================== */
 
 (() => {
@@ -11,6 +12,353 @@
     const STORAGE_SESSION_KEY = 'estante_session_v1';
     const STORAGE_THEME_KEY = 'estante_theme_v1';
     const STORAGE_DATA_PREFIX = 'estante_data_v1_';
+
+    // Curated catalog of popular & acclaimed books in Brazil
+    // Used for Blog Rankings, personalized Dashboard Suggestions, and instant Portuguese search matches
+    const CURATED_BOOKS = [
+        {
+            externalId: 'br_cristianismo_puro',
+            title: 'Cristianismo Puro e Simples',
+            author: 'C.S. Lewis',
+            totalPages: 288,
+            publisher: 'Thomas Nelson Brasil',
+            year: '2017',
+            category: 'Cristianismo',
+            tags: ['teologia', 'espiritualidade', 'filosofia', 'fe', 'devocional', 'classico'],
+            isbn: '9788578609771',
+            ratingAvg: 4.9,
+            mostReadRank: 1,
+            topRatedRank: 1,
+            readersLabel: 'Clássico essencial',
+            color: 'linear-gradient(145deg, #2d3e52, #18222e)',
+            blurb: 'Uma das exposições mais claras e instigantes sobre a fé cristã, escrita com lógica afiada e humor britânico.',
+        },
+        {
+            externalId: 'br_habitos_atomicos',
+            title: 'Hábitos Atômicos',
+            author: 'James Clear',
+            totalPages: 320,
+            publisher: 'Alta Books',
+            year: '2019',
+            category: 'Desenvolvimento Pessoal',
+            tags: ['produtividade', 'habitos', 'psicologia', 'foco'],
+            isbn: '9788550807560',
+            ratingAvg: 4.9,
+            mostReadRank: 2,
+            topRatedRank: 3,
+            readersLabel: 'Mais vendido',
+            color: 'linear-gradient(145deg, #b86228, #6b3413)',
+            blurb: 'Um método prático para construir bons hábitos e eliminar os ruins através de pequenas mudanças diárias.',
+        },
+        {
+            externalId: 'br_dom_casmurro',
+            title: 'Dom Casmurro',
+            author: 'Machado de Assis',
+            totalPages: 256,
+            publisher: 'Principis',
+            year: '1899',
+            category: 'Literatura Brasileira',
+            tags: ['classico', 'ficcao', 'romance', 'brasil'],
+            isbn: '9788594318602',
+            ratingAvg: 4.8,
+            mostReadRank: 3,
+            topRatedRank: 4,
+            readersLabel: 'Clássico nacional',
+            color: 'linear-gradient(145deg, #4b312a, #241612)',
+            blurb: 'A narrativa envolvente e ambígua de Bentinho e Capitu — um dos maiores romances da língua portuguesa.',
+        },
+        {
+            externalId: 'br_o_pequeno_principe',
+            title: 'O Pequeno Príncipe',
+            author: 'Antoine de Saint-Exupéry',
+            totalPages: 96,
+            publisher: 'HarperCollins Brasil',
+            year: '2018',
+            category: 'Ficção',
+            tags: ['classico', 'fabula', 'filosofia'],
+            isbn: '9788595081512',
+            ratingAvg: 4.9,
+            mostReadRank: 4,
+            topRatedRank: 2,
+            readersLabel: 'Atemporal',
+            color: 'linear-gradient(145deg, #2b5f70, #16333d)',
+            blurb: 'Uma fábula poética sobre amizade, sentido da vida e aquilo que só se vê bem com o coração.',
+        },
+        {
+            externalId: 'br_torto_arado',
+            title: 'Torto Arado',
+            author: 'Itamar Vieira Junior',
+            totalPages: 264,
+            publisher: 'Todavia',
+            year: '2019',
+            category: 'Literatura Brasileira',
+            tags: ['romance', 'ficcao', 'brasil', 'contemporaneo'],
+            isbn: '9786580309313',
+            ratingAvg: 4.8,
+            mostReadRank: 5,
+            topRatedRank: 5,
+            readersLabel: 'Fenômeno recente',
+            color: 'linear-gradient(145deg, #7d3f2b, #3d1d13)',
+            blurb: 'A história intensa de duas irmãs no sertão baiano, marcada por memória, terra e resistência.',
+        },
+        {
+            externalId: 'br_psicologia_financeira',
+            title: 'A Psicologia Financeira',
+            author: 'Morgan Housel',
+            totalPages: 304,
+            publisher: 'HarperCollins Brasil',
+            year: '2021',
+            category: 'Finanças',
+            tags: ['dinheiro', 'psicologia', 'desenvolvimento pessoal', 'negocios'],
+            isbn: '9786555111101',
+            ratingAvg: 4.8,
+            mostReadRank: 6,
+            topRatedRank: 6,
+            readersLabel: 'Destaque finanças',
+            color: 'linear-gradient(145deg, #2f694b, #173827)',
+            blurb: 'Lições atemporais sobre riqueza, comportamento e como tomar decisões financeiras mais tranquilas.',
+        },
+        {
+            externalId: 'br_cartas_diabo',
+            title: 'Cartas de um Diabo a seu Aprendiz',
+            author: 'C.S. Lewis',
+            totalPages: 208,
+            publisher: 'Thomas Nelson Brasil',
+            year: '2017',
+            category: 'Cristianismo',
+            tags: ['teologia', 'espiritualidade', 'ficcao', 'fe', 'classico'],
+            isbn: '9788578601843',
+            ratingAvg: 4.8,
+            readersLabel: 'Recomendação Lewis',
+            color: 'linear-gradient(145deg, #5f2424, #2b0f0f)',
+            blurb: 'Uma sátira brilhante em forma de cartas sobre tentações cotidianas, orgulho e fé.',
+        },
+        {
+            externalId: 'br_os_quatro_amores',
+            title: 'Os Quatro Amores',
+            author: 'C.S. Lewis',
+            totalPages: 224,
+            publisher: 'Thomas Nelson Brasil',
+            year: '2017',
+            category: 'Cristianismo',
+            tags: ['teologia', 'filosofia', 'relacionamentos', 'espiritualidade'],
+            isbn: '9788578601799',
+            ratingAvg: 4.8,
+            readersLabel: 'Recomendação Lewis',
+            color: 'linear-gradient(145deg, #694b34, #332316)',
+            blurb: 'Reflexões profundas sobre afeição, amizade, eros e caridade na experiência humana.',
+        },
+        {
+            externalId: 'br_cronicas_narnia',
+            title: 'As Crônicas de Nárnia',
+            author: 'C.S. Lewis',
+            totalPages: 752,
+            publisher: 'WMF Martins Fontes',
+            year: '2009',
+            category: 'Fantasia',
+            tags: ['ficcao', 'classico', 'aventura', 'cristianismo'],
+            isbn: '9788578270698',
+            ratingAvg: 4.9,
+            readersLabel: 'Volume único',
+            color: 'linear-gradient(145deg, #3a4f3b, #1d291e)',
+            blurb: 'Os sete livros clássicos de Nárnia reunidos em uma jornada inesquecível de coragem e maravilha.',
+        },
+        {
+            externalId: 'br_o_problema_da_dor',
+            title: 'O Problema da Dor',
+            author: 'C.S. Lewis',
+            totalPages: 192,
+            publisher: 'Thomas Nelson Brasil',
+            year: '2021',
+            category: 'Cristianismo',
+            tags: ['teologia', 'filosofia', 'espiritualidade', 'fe'],
+            isbn: '9786556891439',
+            ratingAvg: 4.7,
+            readersLabel: 'Teologia prática',
+            color: 'linear-gradient(145deg, #3d485c, #1f2530)',
+            blurb: 'Uma investigação honesta e reconfortante sobre o sofrimento humano à luz da fé.',
+        },
+        {
+            externalId: 'br_vidas_secas',
+            title: 'Vidas Secas',
+            author: 'Graciliano Ramos',
+            totalPages: 176,
+            publisher: 'Record',
+            year: '1938',
+            category: 'Literatura Brasileira',
+            tags: ['classico', 'brasil', 'romance', 'ficcao'],
+            isbn: '9788501012074',
+            ratingAvg: 4.7,
+            readersLabel: 'Clássico nacional',
+            color: 'linear-gradient(145deg, #8c5a2b, #452a12)',
+            blurb: 'A saga comovente de Fabiano, Sinhá Vitória e Baleia na luta pela sobrevivência no sertão.',
+        },
+        {
+            externalId: 'br_capitaes_areia',
+            title: 'Capitães da Areia',
+            author: 'Jorge Amado',
+            totalPages: 280,
+            publisher: 'Companhia das Letras',
+            year: '2008',
+            category: 'Literatura Brasileira',
+            tags: ['classico', 'brasil', 'romance', 'ficcao'],
+            isbn: '9788535914061',
+            ratingAvg: 4.7,
+            readersLabel: 'Clássico nacional',
+            color: 'linear-gradient(145deg, #274c5e, #12252e)',
+            blurb: 'A vida intensa de um grupo de meninos pelas ruas de Salvador em um clássico inesquecível.',
+        },
+        {
+            externalId: 'br_o_alquimista',
+            title: 'O Alquimista',
+            author: 'Paulo Coelho',
+            totalPages: 208,
+            publisher: 'Paralela',
+            year: '2017',
+            category: 'Ficção',
+            tags: ['brasil', 'aventura', 'espiritualidade', 'fabula'],
+            isbn: '9788584390670',
+            ratingAvg: 4.5,
+            readersLabel: 'Sucesso mundial',
+            color: 'linear-gradient(145deg, #a66f28, #4f330f)',
+            blurb: 'A viagem de Santiago pelo deserto em busca do seu tesouro e da sua Lenda Pessoal.',
+        },
+        {
+            externalId: 'br_sapiens',
+            title: 'Sapiens: Uma Breve História da Humanidade',
+            author: 'Yuval Noah Harari',
+            totalPages: 464,
+            publisher: 'Companhia das Letras',
+            year: '2020',
+            category: 'História',
+            tags: ['ciencia', 'filosofia', 'sociedade', 'nao ficcao'],
+            isbn: '9788535933925',
+            ratingAvg: 4.8,
+            readersLabel: 'Não ficção',
+            color: 'linear-gradient(145deg, #5e3824, #2e1a10)',
+            blurb: 'Um panorama provocativo de como o Homo sapiens conquistou o planeta e criou culturas complexas.',
+        },
+        {
+            externalId: 'br_o_hobbit',
+            title: 'O Hobbit',
+            author: 'J.R.R. Tolkien',
+            totalPages: 336,
+            publisher: 'HarperCollins Brasil',
+            year: '2019',
+            category: 'Fantasia',
+            tags: ['ficcao', 'aventura', 'classico'],
+            isbn: '9788595084742',
+            ratingAvg: 4.9,
+            readersLabel: 'Clássico fantasia',
+            color: 'linear-gradient(145deg, #3b593f, #1d2e20)',
+            blurb: 'A aventura inesperada de Bilbo Bolseiro com anões e um dragão pela Terra-média.',
+        },
+        {
+            externalId: 'br_1984',
+            title: '1984',
+            author: 'George Orwell',
+            totalPages: 416,
+            publisher: 'Companhia das Letras',
+            year: '2009',
+            category: 'Ficção',
+            tags: ['distopia', 'classico', 'politica', 'filosofia'],
+            isbn: '9788535914849',
+            ratingAvg: 4.8,
+            readersLabel: 'Distopia clássica',
+            color: 'linear-gradient(145deg, #3c3c42, #1c1c21)',
+            blurb: 'A história sombria de Winston Smith sob a vigilância constante do Grande Irmão.',
+        },
+        {
+            externalId: 'br_essencialismo',
+            title: 'Essencialismo',
+            author: 'Greg McKeown',
+            totalPages: 272,
+            publisher: 'Sextante',
+            year: '2015',
+            category: 'Desenvolvimento Pessoal',
+            tags: ['produtividade', 'foco', 'habitos', 'negocios'],
+            isbn: '9788543102146',
+            ratingAvg: 4.7,
+            readersLabel: 'Produtividade',
+            color: 'linear-gradient(145deg, #2d3036, #16181c)',
+            blurb: 'A disciplinada busca por menos para dedicar energia apenas ao que realmente importa.',
+        },
+        {
+            externalId: 'br_o_homem_em_busca_sentido',
+            title: 'Em Busca de Sentido',
+            author: 'Viktor E. Frankl',
+            totalPages: 184,
+            publisher: 'Vozes',
+            year: '2017',
+            category: 'Psicologia',
+            tags: ['biografia', 'filosofia', 'desenvolvimento pessoal', 'nao ficcao'],
+            isbn: '9788532606266',
+            ratingAvg: 4.9,
+            readersLabel: 'Impactante',
+            color: 'linear-gradient(145deg, #3e5266, #1d2733)',
+            blurb: 'Um relato marcante sobre resiliência, propósito e liberdade interior mesmo na adversidade.',
+        },
+        {
+            externalId: 'br_duna',
+            title: 'Duna',
+            author: 'Frank Herbert',
+            totalPages: 680,
+            publisher: 'Aleph',
+            year: '2017',
+            category: 'Ficção Científica',
+            tags: ['ficcao', 'aventura', 'classico', 'fantasia'],
+            isbn: '9788576573135',
+            ratingAvg: 4.8,
+            readersLabel: 'Sci-fi épico',
+            color: 'linear-gradient(145deg, #995c26, #4a2a0e)',
+            blurb: 'Intrigas políticas, ecologia e destino em Arrakis, o planeta desértico mais disputado do universo.',
+        },
+        {
+            externalId: 'br_o_codigo_limpo',
+            title: 'Código Limpo',
+            author: 'Robert C. Martin',
+            totalPages: 425,
+            publisher: 'Alta Books',
+            year: '2009',
+            category: 'Tecnologia',
+            tags: ['programacao', 'engenharia', 'carreira', 'software'],
+            isbn: '9788576082675',
+            ratingAvg: 4.7,
+            readersLabel: 'Leitura tech',
+            color: 'linear-gradient(145deg, #275866, #112a32)',
+            blurb: 'Boas práticas essenciais para escrever software legível, sustentável e bem estruturado.',
+        },
+        {
+            externalId: 'br_cafe_com_deus_pai',
+            title: 'Café com Deus Pai',
+            author: 'Junior Rostirola',
+            totalPages: 424,
+            publisher: 'Editora Vida',
+            year: '2024',
+            category: 'Cristianismo',
+            tags: ['devocional', 'espiritualidade', 'fe'],
+            isbn: '9786555844788',
+            ratingAvg: 4.8,
+            readersLabel: 'Mais vendido BR',
+            color: 'linear-gradient(145deg, #5c3c28, #2b1a10)',
+            blurb: 'Porções diárias de paz e reflexão para começar cada manhã com propósito e gratidão.',
+        },
+        {
+            externalId: 'br_deus_em_minha_vida',
+            title: 'Deus em Minha Vida (Cristianismo)',
+            author: 'Timothy Keller',
+            totalPages: 256,
+            publisher: 'Vida Nova',
+            year: '2016',
+            category: 'Cristianismo',
+            tags: ['teologia', 'espiritualidade', 'fe', 'filosofia'],
+            isbn: '9788527506786',
+            ratingAvg: 4.8,
+            readersLabel: 'Apologética',
+            color: 'linear-gradient(145deg, #324a5e, #182530)',
+            blurb: 'Como a fé conversa com dúvidas contemporâneas, trabalho, razão e sentido de vida.',
+        },
+    ];
 
     // App State
     const state = {
@@ -27,6 +375,8 @@
         editingBookId: null,
         editingRating: 0,
         lastSearchResults: [],
+        suggestionOffset: 0,
+        lastSuggestions: [],
         weeklyChart: null,
         statusChart: null,
     };
@@ -45,7 +395,18 @@
     }
 
     function normalizeKey(value) {
-        return String(value ?? '').trim().toLowerCase();
+        return String(value ?? '')
+            .trim()
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function tokenize(value) {
+        return normalizeKey(value)
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter((t) => t.length >= 2);
     }
 
     function generateId() {
@@ -94,6 +455,17 @@
         return '';
     }
 
+    function renderHardcoverHtml(book) {
+        const bg = book.color || 'linear-gradient(145deg, #3a2d25, #1e1713)';
+        return `
+            <div class="hardcover" style="background: ${escapeHtml(bg)};">
+                <span class="hardcover-cat">${escapeHtml(book.category || 'Livro')}</span>
+                <span class="hardcover-title">${escapeHtml(book.title)}</span>
+                <span class="hardcover-author">${escapeHtml(book.author || '')}</span>
+            </div>
+        `;
+    }
+
     async function hashPassword(password) {
         const salt = 'estante_salt_v1::';
         const input = salt + password;
@@ -104,7 +476,6 @@
                 .map((b) => b.toString(16).padStart(2, '0'))
                 .join('');
         }
-        // Fallback for non-secure contexts (e.g. file://)
         let hash = 0;
         for (let i = 0; i < input.length; i++) {
             hash = (hash << 5) - hash + input.charCodeAt(i);
@@ -216,18 +587,20 @@
             metaTheme.setAttribute('content', valid === 'light' ? '#f6f2ec' : '#121110');
         }
 
+        const iconHtml =
+            valid === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+
         const desktopBtn = $('#theme-toggle-desktop');
         const mobileBtn = $('#theme-toggle-mobile');
+        const blogBtn = $('#theme-toggle-blog');
         if (desktopBtn) {
             desktopBtn.innerHTML =
                 valid === 'dark'
                     ? '<i class="fa-solid fa-sun"></i><span>Tema claro</span>'
                     : '<i class="fa-solid fa-moon"></i><span>Tema escuro</span>';
         }
-        if (mobileBtn) {
-            mobileBtn.innerHTML =
-                valid === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
-        }
+        if (mobileBtn) mobileBtn.innerHTML = iconHtml;
+        if (blogBtn) blogBtn.innerHTML = iconHtml;
 
         if (state.user) {
             renderCharts();
@@ -240,8 +613,83 @@
     }
 
     // =====================================================
-    // AUTHENTICATION FLOW
+    // PUBLIC BLOG RANKINGS (BEFORE LOGIN)
     // =====================================================
+    function renderBlog() {
+        const mostRead = CURATED_BOOKS.filter((b) => b.mostReadRank).sort(
+            (a, b) => a.mostReadRank - b.mostReadRank
+        );
+        const topRated = CURATED_BOOKS.filter((b) => b.topRatedRank).sort(
+            (a, b) => a.topRatedRank - b.topRatedRank
+        );
+
+        $('#blog-most-read-grid').innerHTML = mostRead
+            .map(
+                (book) => `
+                <article class="ranking-card">
+                    <div class="rank-number">#${book.mostReadRank}</div>
+                    <div class="ranking-cover-wrap">${renderHardcoverHtml(book)}</div>
+                    <div class="ranking-info">
+                        <div class="ranking-meta-top">
+                            <span class="ranking-chip warm">${escapeHtml(book.readersLabel)}</span>
+                            <span class="ranking-chip">${escapeHtml(book.category)}</span>
+                        </div>
+                        <h3>${escapeHtml(book.title)}</h3>
+                        <p class="ranking-author">${escapeHtml(book.author)}</p>
+                        <p class="ranking-blurb">${escapeHtml(book.blurb)}</p>
+                        <div class="ranking-stats">
+                            <span><i class="fa-solid fa-star"></i>${book.ratingAvg.toFixed(1)}</span>
+                            <span><i class="fa-regular fa-file-lines"></i>${book.totalPages} págs</span>
+                            <span>${escapeHtml(book.publisher)}</span>
+                        </div>
+                    </div>
+                </article>
+            `
+            )
+            .join('');
+
+        $('#blog-top-rated-grid').innerHTML = topRated
+            .map(
+                (book) => `
+                <article class="rated-card">
+                    <div class="rated-top">
+                        <div class="rated-cover-wrap">${renderHardcoverHtml(book)}</div>
+                        <div class="rated-head">
+                            <span class="rated-score"><i class="fa-solid fa-star"></i> ${book.ratingAvg.toFixed(1)} / 5</span>
+                            <h3>${escapeHtml(book.title)}</h3>
+                            <p>${escapeHtml(book.author)}</p>
+                        </div>
+                    </div>
+                    <p class="rated-blurb">${escapeHtml(book.blurb)}</p>
+                    <div class="rated-footer">
+                        <span>${escapeHtml(book.category)}</span>
+                        <span>${book.totalPages} páginas</span>
+                    </div>
+                </article>
+            `
+            )
+            .join('');
+    }
+
+    // =====================================================
+    // SCREEN SWITCHING (BLOG <-> AUTH <-> APP)
+    // =====================================================
+    function showBlogScreen() {
+        $('#blog-screen').classList.remove('hidden');
+        $('#auth-screen').classList.add('hidden');
+        $('#app-shell').classList.add('hidden');
+        renderBlog();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showAuthScreen(tab = 'login') {
+        $('#blog-screen').classList.add('hidden');
+        $('#auth-screen').classList.remove('hidden');
+        $('#app-shell').classList.add('hidden');
+        switchAuthTab(tab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function switchAuthTab(tabName) {
         $$('.auth-tab').forEach((btn) => {
             const isActive = btn.dataset.authTab === tabName;
@@ -254,19 +702,14 @@
         $('#register-error').classList.add('hidden');
     }
 
-    function showAuthScreen() {
-        $('#auth-screen').classList.remove('hidden');
-        $('#app-shell').classList.add('hidden');
-    }
-
     function enterApp(user) {
         state.user = user;
         state.data = loadUserData(user.key);
 
+        $('#blog-screen').classList.add('hidden');
         $('#auth-screen').classList.add('hidden');
         $('#app-shell').classList.remove('hidden');
 
-        // Update user display
         const firstName = user.name.trim().split(/\s+/)[0] || user.name;
         $('#greeting-name').textContent = firstName;
         $('#user-name-desktop').textContent = user.name;
@@ -367,7 +810,6 @@
         saveUsers(users);
         saveSession(emailKey, true);
 
-        // Ensure library starts completely empty
         localStorage.setItem(
             getUserDataKey(emailKey),
             JSON.stringify({ books: [], goal: 12, readingLog: {} })
@@ -390,7 +832,7 @@
             state.statusChart = null;
         }
         $('#login-password').value = '';
-        showAuthScreen();
+        showBlogScreen();
         showToast('Você saiu da sua conta.', 'info');
     }
 
@@ -446,7 +888,13 @@
         if (cover) {
             return `<img src="${escapeHtml(cover)}" alt="Capa de ${escapeHtml(book.title)}" loading="lazy">`;
         }
+        if (book.color && !isThumb) {
+            return renderHardcoverHtml(book);
+        }
         if (isThumb) {
+            if (book.color) {
+                return `<div class="cover-fallback thumb" style="background:${escapeHtml(book.color)};"><i class="fa-solid fa-book" style="color:#fffaf2;"></i></div>`;
+            }
             return `<div class="cover-fallback thumb"><i class="fa-solid fa-book"></i></div>`;
         }
         return `
@@ -458,7 +906,7 @@
     }
 
     // =====================================================
-    // METRICS & DASHBOARD RENDERING
+    // METRICS, SUGGESTIONS & DASHBOARD RENDERING
     // =====================================================
     function calculateStreak() {
         const log = state.data.readingLog || {};
@@ -467,7 +915,6 @@
         cursor.setHours(0, 0, 0, 0);
 
         const todayKey = getLocalDateKey(cursor);
-        // If user hasn't logged today yet, check starting from yesterday so active streak stays visible
         if (!(Number(log[todayKey]) > 0)) {
             cursor.setDate(cursor.getDate() - 1);
         }
@@ -501,6 +948,129 @@
         }
 
         return { labels, values, total: values.reduce((a, b) => a + b, 0) };
+    }
+
+    function buildSuggestions() {
+        const userBooks = state.data.books;
+        const ownedTitles = new Set(userBooks.map((b) => normalizeKey(b.title)));
+        const candidates = CURATED_BOOKS.filter((c) => !ownedTitles.has(normalizeKey(c.title)));
+
+        if (userBooks.length === 0) {
+            return {
+                subtitle: 'Sugestões iniciais populares no Brasil — personalize adicionando seus livros.',
+                items: candidates.map((book) => ({
+                    book,
+                    reason: book.readersLabel || 'Sugestão da estante',
+                })),
+            };
+        }
+
+        // Compute affinity weights from user library (author, category, tags)
+        const authorWeights = {};
+        const catWeights = {};
+
+        userBooks.forEach((b) => {
+            const status = getBookStatus(b);
+            const ratingBoost = Number(b.rating) >= 4 ? 2 : Number(b.rating) === 3 ? 1 : 0;
+            const statusBoost = status === 'completed' ? 2 : status === 'reading' ? 2 : 1;
+            const weight = statusBoost + ratingBoost;
+
+            const authorNorm = normalizeKey(b.author);
+            if (authorNorm) authorWeights[authorNorm] = (authorWeights[authorNorm] || 0) + weight;
+
+            const catNorm = normalizeKey(b.category);
+            if (catNorm) catWeights[catNorm] = (catWeights[catNorm] || 0) + weight;
+
+            // Also match curated tags if the user's title matches one
+            const match = CURATED_BOOKS.find((c) => normalizeKey(c.title) === normalizeKey(b.title));
+            if (match && Array.isArray(match.tags)) {
+                match.tags.forEach((t) => {
+                    catWeights[t] = (catWeights[t] || 0) + weight * 0.6;
+                });
+            }
+        });
+
+        const scored = candidates.map((c) => {
+            let score = 0;
+            let reason = 'Alta avaliação no blog';
+
+            const cAuthor = normalizeKey(c.author);
+            const cCat = normalizeKey(c.category);
+
+            if (authorWeights[cAuthor]) {
+                score += authorWeights[cAuthor] * 3.5;
+                reason = `Mesmo autor: ${c.author}`;
+            } else if (catWeights[cCat]) {
+                score += catWeights[cCat] * 2;
+                reason = `Porque você lê ${c.category}`;
+            } else if (Array.isArray(c.tags)) {
+                const tagHit = c.tags.find((t) => catWeights[t]);
+                if (tagHit) {
+                    score += catWeights[tagHit] * 1.4;
+                    reason = `Combina com suas leituras`;
+                }
+            }
+
+            // Slight boost for rating average
+            score += (c.ratingAvg || 4.5) * 0.3;
+
+            return { book: c, score, reason };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+
+        return {
+            subtitle: 'Recomendações escolhidas com base nos gêneros, autores e avaliações da sua estante.',
+            items: scored,
+        };
+    }
+
+    function renderSuggestions() {
+        const container = $('#dashboard-suggestions-list');
+        if (!container) return;
+
+        const { subtitle, items } = buildSuggestions();
+        $('#suggestions-subtitle').textContent = subtitle;
+
+        if (items.length === 0) {
+            state.lastSuggestions = [];
+            container.innerHTML = `
+                <div class="continue-empty">
+                    Você já adicionou todas as nossas sugestões atuais! Continue usando a busca para encontrar novos livros.
+                </div>
+            `;
+            return;
+        }
+
+        const pageSize = 4;
+        const start = state.suggestionOffset % items.length;
+        const slice = [];
+        for (let i = 0; i < Math.min(pageSize, items.length); i++) {
+            slice.push(items[(start + i) % items.length]);
+        }
+        state.lastSuggestions = slice.map((x) => x.book);
+
+        container.innerHTML = slice
+            .map(
+                ({ book, reason }, idx) => `
+                <article class="suggestion-card">
+                    <div class="suggestion-top">
+                        <div class="suggestion-cover-wrap">${renderHardcoverHtml(book)}</div>
+                        <div class="suggestion-info">
+                            <span class="suggestion-reason">${escapeHtml(reason)}</span>
+                            <h4>${escapeHtml(book.title)}</h4>
+                            <p>${escapeHtml(book.author)}</p>
+                            <span class="suggestion-pages">${book.totalPages} págs • ★ ${book.ratingAvg.toFixed(1)}</span>
+                        </div>
+                    </div>
+                    <p class="suggestion-blurb">${escapeHtml(book.blurb)}</p>
+                    <button type="button" class="btn btn-secondary btn-sm btn-full" data-add-suggestion="${idx}">
+                        <i class="fa-solid fa-plus"></i> Adicionar à biblioteca
+                    </button>
+                </article>
+            `
+            )
+            .join('');
     }
 
     function renderDashboard() {
@@ -588,6 +1158,7 @@
         }
 
         renderCharts({ readingCount, wantCount, completedCount });
+        renderSuggestions();
     }
 
     function renderCharts(counts) {
@@ -615,7 +1186,6 @@
         const gridColor = styles.getPropertyValue('--chart-grid').trim() || 'rgba(255,255,255,0.08)';
         const labelColor = styles.getPropertyValue('--chart-label').trim() || '#9e958a';
 
-        // Weekly Bar Chart
         const weekly = getLast7DaysData();
         $('#weekly-pages-summary').textContent = `${weekly.total.toLocaleString('pt-BR')} ${
             weekly.total === 1 ? 'página' : 'páginas'
@@ -671,7 +1241,6 @@
             },
         });
 
-        // Status Doughnut Chart
         const total = c.readingCount + c.wantCount + c.completedCount;
         const emptyEl = $('#status-chart-empty');
         const statusCanvas = $('#status-chart');
@@ -805,10 +1374,81 @@
     }
 
     // =====================================================
-    // BOOK SEARCH (GOOGLE BOOKS + OPEN LIBRARY FALLBACK)
+    // IMPROVED BRAZILIAN-FRIENDLY BOOK SEARCH
     // =====================================================
-    async function searchGoogleBooks(query) {
-        const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=12&printType=books`;
+    const BR_PUBLISHERS = [
+        'thomas nelson',
+        'companhia das letras',
+        'sextante',
+        'intrinseca',
+        'harpercollins',
+        'record',
+        'rocco',
+        'planeta',
+        'principis',
+        'todavia',
+        'aleph',
+        'alta books',
+        'martins fontes',
+        'vida nova',
+        'editora vida',
+        'vozes',
+        'l&pm',
+        'paralela',
+        'darkside',
+        'arqueiro',
+        'globo livros',
+    ];
+
+    function scoreSearchResult(book, queryNorm, queryTokens) {
+        let score = 0;
+        const titleNorm = normalizeKey(book.title);
+        const authorNorm = normalizeKey(book.author);
+        const pubNorm = normalizeKey(book.publisher);
+        const combined = `${titleNorm} ${authorNorm} ${normalizeKey(book.category)}`;
+
+        if (titleNorm === queryNorm) score += 120;
+        else if (titleNorm.includes(queryNorm)) score += 60;
+
+        queryTokens.forEach((tok) => {
+            if (titleNorm.includes(tok)) score += 18;
+            else if (authorNorm.includes(tok)) score += 12;
+            else if (combined.includes(tok)) score += 6;
+        });
+
+        if (book.isPtBr) score += 26;
+        if (book.isCurated) score += 22;
+        if (BR_PUBLISHERS.some((p) => pubNorm.includes(p))) score += 20;
+        if (book.cover) score += 8;
+        if (book.hasRealPages) score += 6;
+
+        return score;
+    }
+
+    function searchCuratedBooks(query) {
+        const queryNorm = normalizeKey(query);
+        const tokens = tokenize(query);
+        if (tokens.length === 0) return [];
+
+        return CURATED_BOOKS.filter((book) => {
+            const hay = normalizeKey(
+                `${book.title} ${book.author} ${book.category} ${book.publisher} ${(book.tags || []).join(' ')}`
+            );
+            if (hay.includes(queryNorm)) return true;
+            const matchedCount = tokens.filter((t) => hay.includes(t)).length;
+            return matchedCount >= Math.max(1, Math.ceil(tokens.length * 0.6));
+        }).map((book) => ({
+            ...book,
+            hasRealPages: true,
+            isPtBr: true,
+            isCurated: true,
+            cover: '',
+        }));
+    }
+
+    async function searchGoogleBooks(query, langRestrict = '') {
+        const langParam = langRestrict ? `&langRestrict=${langRestrict}` : '';
+        const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=12&printType=books${langParam}`;
         const response = await fetch(url);
         if (!response.ok) throw new Error('Google Books error');
         const data = await response.json();
@@ -820,6 +1460,11 @@
             const isbn13 = isbns.find((x) => x.type === 'ISBN_13') || isbns[0];
             const rawCover =
                 (info.imageLinks && (info.imageLinks.thumbnail || info.imageLinks.smallThumbnail)) || '';
+            const pubNorm = normalizeKey(info.publisher || '');
+            const isPtBr =
+                info.language === 'pt' ||
+                info.language === 'pt-BR' ||
+                BR_PUBLISHERS.some((p) => pubNorm.includes(p));
 
             return {
                 externalId: `gb_${item.id}`,
@@ -832,29 +1477,62 @@
                 category: Array.isArray(info.categories) ? info.categories[0] : '',
                 isbn: isbn13 ? isbn13.identifier : '',
                 cover: secureCoverUrl(rawCover),
+                isPtBr,
             };
         });
     }
 
     async function searchOpenLibrary(query) {
-        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12`;
+        const fields =
+            'key,title,author_name,number_of_pages_median,publisher,first_publish_year,subject,isbn,cover_i,language';
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=14&fields=${fields}`;
         const response = await fetch(url);
         if (!response.ok) throw new Error('Open Library error');
         const data = await response.json();
         if (!Array.isArray(data.docs)) return [];
 
-        return data.docs.map((doc) => ({
-            externalId: `ol_${doc.key || Math.random().toString(36).slice(2)}`,
-            title: doc.title || 'Sem título',
-            author: Array.isArray(doc.author_name) ? doc.author_name.join(', ') : 'Autor desconhecido',
-            totalPages: Number(doc.number_of_pages_median) > 0 ? Number(doc.number_of_pages_median) : 200,
-            hasRealPages: Number(doc.number_of_pages_median) > 0,
-            publisher: Array.isArray(doc.publisher) ? doc.publisher[0] : '',
-            year: doc.first_publish_year ? String(doc.first_publish_year) : '',
-            category: Array.isArray(doc.subject) ? doc.subject[0] : '',
-            isbn: Array.isArray(doc.isbn) ? doc.isbn[0] : '',
-            cover: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : '',
-        }));
+        return data.docs.map((doc) => {
+            const langs = Array.isArray(doc.language) ? doc.language : [];
+            const pub = Array.isArray(doc.publisher) ? doc.publisher[0] : '';
+            const isPtBr =
+                langs.includes('por') ||
+                BR_PUBLISHERS.some((p) => normalizeKey(pub).includes(p));
+
+            return {
+                externalId: `ol_${doc.key || Math.random().toString(36).slice(2)}`,
+                title: doc.title || 'Sem título',
+                author: Array.isArray(doc.author_name) ? doc.author_name.join(', ') : 'Autor desconhecido',
+                totalPages: Number(doc.number_of_pages_median) > 0 ? Number(doc.number_of_pages_median) : 200,
+                hasRealPages: Number(doc.number_of_pages_median) > 0,
+                publisher: pub,
+                year: doc.first_publish_year ? String(doc.first_publish_year) : '',
+                category: Array.isArray(doc.subject) ? doc.subject[0] : '',
+                isbn: Array.isArray(doc.isbn) ? doc.isbn[0] : '',
+                cover: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : '',
+                isPtBr,
+            };
+        });
+    }
+
+    function dedupeSearchResults(list) {
+        const seen = new Map();
+        list.forEach((book) => {
+            const key = `${normalizeKey(book.title)}|${normalizeKey((book.author || '').split(',')[0])}`;
+            if (!seen.has(key)) {
+                seen.set(key, book);
+            } else {
+                const existing = seen.get(key);
+                // Prefer entry with cover or real page count or Brazilian publisher
+                if (!existing.cover && book.cover) existing.cover = book.cover;
+                if (!existing.hasRealPages && book.hasRealPages) {
+                    existing.totalPages = book.totalPages;
+                    existing.hasRealPages = true;
+                }
+                if (!existing.publisher && book.publisher) existing.publisher = book.publisher;
+                if (!existing.isPtBr && book.isPtBr) existing.isPtBr = true;
+            }
+        });
+        return Array.from(seen.values());
     }
 
     async function handleBookSearch(event) {
@@ -866,37 +1544,48 @@
         const resultsEl = $('#book-search-results');
         const searchBtn = $('#book-search-btn');
 
-        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Buscando livros...';
+        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Buscando edições brasileiras e internacionais...';
         resultsEl.innerHTML = '';
         searchBtn.disabled = true;
 
-        let results = [];
-        try {
-            results = await searchGoogleBooks(query);
-        } catch {
-            results = [];
-        }
+        // 1. Instant curated Brazilian matches
+        const curatedMatches = searchCuratedBooks(query);
 
-        if (results.length === 0) {
-            try {
-                results = await searchOpenLibrary(query);
-            } catch {
-                results = [];
+        // 2. Query Google Books (PT first + unrestricted) and Open Library in parallel
+        const settled = await Promise.allSettled([
+            searchGoogleBooks(query, 'pt'),
+            searchGoogleBooks(query, ''),
+            searchOpenLibrary(query),
+        ]);
+
+        let combined = [...curatedMatches];
+        settled.forEach((res) => {
+            if (res.status === 'fulfilled' && Array.isArray(res.value)) {
+                combined.push(...res.value);
             }
-        }
+        });
+
+        const queryNorm = normalizeKey(query);
+        const queryTokens = tokenize(query);
+
+        const deduped = dedupeSearchResults(combined)
+            .map((book) => ({ book, score: scoreSearchResult(book, queryNorm, queryTokens) }))
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 15)
+            .map((x) => x.book);
 
         searchBtn.disabled = false;
-        state.lastSearchResults = results;
+        state.lastSearchResults = deduped;
 
-        if (results.length === 0) {
+        if (deduped.length === 0) {
             statusEl.innerHTML =
-                'Nenhum livro encontrado. Tente outro termo ou use a aba <strong>Cadastro manual</strong>.';
+                'Nenhum livro encontrado. Tente apenas o título principal ou use a aba <strong>Cadastro manual</strong>.';
             return;
         }
 
-        statusEl.textContent = `${results.length} resultado(s) encontrado(s). Selecione um livro para adicionar:`;
+        statusEl.textContent = `${deduped.length} resultado(s) encontrado(s). Selecione um livro para adicionar:`;
 
-        resultsEl.innerHTML = results
+        resultsEl.innerHTML = deduped
             .map((book, idx) => {
                 const pagesText = book.hasRealPages ? `${book.totalPages} págs` : 'Páginas não informadas';
                 return `
@@ -906,6 +1595,7 @@
                             <h4>${escapeHtml(book.title)}</h4>
                             <p>${escapeHtml(book.author)}</p>
                             <div class="result-meta">
+                                ${book.isPtBr ? '<span class="result-badge-pt">PT-BR</span>' : ''}
                                 <span>${escapeHtml(pagesText)}</span>
                                 ${book.year ? `<span>${escapeHtml(book.year)}</span>` : ''}
                                 ${book.publisher ? `<span>${escapeHtml(book.publisher)}</span>` : ''}
@@ -934,6 +1624,7 @@
             category: (bookInput.category || '').trim(),
             isbn: (bookInput.isbn || '').trim(),
             cover: secureCoverUrl(bookInput.cover || ''),
+            color: bookInput.color || '',
             notes: (bookInput.notes || '').trim(),
             rating: 0,
             addedAt: now,
@@ -946,7 +1637,6 @@
         closeModal('add-book-modal');
         showToast(`"${newBook.title}" adicionado à biblioteca!`, 'success');
 
-        // Open details so user can confirm physical page count or start tracking immediately
         switchView('library');
         openBookDetail(newBook.id);
     }
@@ -1046,7 +1736,6 @@
         const totalPages = Math.max(1, Number($('#detail-total-pages').value) || 1);
         const currentPage = Math.min(totalPages, Math.max(0, Number($('#detail-current-page').value) || 0));
 
-        // Track daily pages read when advancing
         const delta = currentPage - previousPage;
         if (delta > 0) {
             const todayKey = getLocalDateKey();
@@ -1155,6 +1844,13 @@
     // EVENT LISTENERS
     // =====================================================
     function bindEvents() {
+        // Blog <-> Auth navigation
+        $('#blog-login-btn').addEventListener('click', () => showAuthScreen('login'));
+        $('#auth-back-to-blog').addEventListener('click', showBlogScreen);
+        $$('[data-open-auth]').forEach((btn) => {
+            btn.addEventListener('click', () => showAuthScreen(btn.dataset.openAuth || 'login'));
+        });
+
         // Auth tabs & forms
         $$('.auth-tab').forEach((btn) =>
             btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab))
@@ -1186,10 +1882,24 @@
         // Theme toggles
         $('#theme-toggle-desktop').addEventListener('click', toggleTheme);
         $('#theme-toggle-mobile').addEventListener('click', toggleTheme);
+        $('#theme-toggle-blog').addEventListener('click', toggleTheme);
 
         // Logout
         $('#logout-btn-desktop').addEventListener('click', handleLogout);
         $('#logout-btn-modal').addEventListener('click', handleLogout);
+
+        // Dashboard Suggestions
+        $('#refresh-suggestions-btn').addEventListener('click', () => {
+            state.suggestionOffset += 4;
+            renderSuggestions();
+        });
+        $('#dashboard-suggestions-list').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-add-suggestion]');
+            if (!btn) return;
+            const idx = Number(btn.dataset.addSuggestion);
+            const selected = state.lastSuggestions[idx];
+            if (selected) addBookToLibrary(selected);
+        });
 
         // Open Add Book Modal
         $$('[data-open-add-modal]').forEach((btn) => {
@@ -1306,12 +2016,13 @@
         const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || 'dark';
         applyTheme(savedTheme);
         bindEvents();
+        renderBlog();
 
         const existingUser = restoreSession();
         if (existingUser) {
             enterApp(existingUser);
         } else {
-            showAuthScreen();
+            showBlogScreen();
         }
     }
 

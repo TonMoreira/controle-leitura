@@ -409,6 +409,588 @@ img {
 }
 
 /* =====================================================
+   PUBLIC BLOG LANDING PAGE
+   ===================================================== */
+.blog-screen {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.blog-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+}
+
+.blog-header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.85rem 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.blog-brand-link {
+    text-decoration: none;
+    color: inherit;
+    padding: 0;
+}
+
+.blog-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.4rem;
+}
+
+.blog-nav a {
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: color var(--transition);
+}
+
+.blog-nav a:hover {
+    color: var(--accent);
+}
+
+.blog-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.blog-main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 2.2rem 1.4rem 4rem;
+}
+
+.blog-hero {
+    position: relative;
+    padding: 3.4rem 2.6rem;
+    border-radius: var(--radius-xl);
+    background:
+        radial-gradient(circle at 86% 18%, rgba(217, 119, 54, 0.2), transparent 44%),
+        radial-gradient(circle at 12% 88%, rgba(78, 165, 120, 0.14), transparent 42%),
+        var(--bg-elevated);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    margin-bottom: 3rem;
+}
+
+.blog-hero-content {
+    max-width: 700px;
+}
+
+.blog-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.36rem 0.8rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 1.15rem;
+}
+
+.blog-hero-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.4vw, 3.1rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+}
+
+.blog-hero-title span {
+    color: var(--accent);
+}
+
+.blog-hero-subtitle {
+    margin: 1.1rem 0 1.8rem;
+    font-size: 1.03rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+    max-width: 600px;
+}
+
+.blog-hero-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.blog-section {
+    margin-bottom: 3.4rem;
+    scroll-margin-top: 84px;
+}
+
+.blog-section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.blog-section-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.55rem, 3vw, 2.05rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.blog-section-desc {
+    margin: 0;
+    max-width: 390px;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+/* Minimalist Hardcover Book Cover */
+.hardcover {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 6px 9px 9px 6px;
+    padding: 0.75rem 0.7rem 0.7rem 0.95rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #fffaf2;
+    overflow: hidden;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.28);
+}
+
+.hardcover::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 7px;
+    background: rgba(0, 0, 0, 0.22);
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hardcover-cat {
+    font-size: 0.56rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+    font-weight: 700;
+}
+
+.hardcover-title {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.22;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hardcover-author {
+    font-size: 0.62rem;
+    opacity: 0.88;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Ranking 1: Mais Lidos (editorial cards) */
+.ranking-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.ranking-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem;
+    display: grid;
+    grid-template-columns: auto 84px 1fr;
+    gap: 1rem;
+    align-items: center;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition), border-color var(--transition);
+}
+
+.ranking-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+}
+
+.rank-number {
+    font-family: var(--font-display);
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 34px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.ranking-cover-wrap {
+    width: 84px;
+    height: 124px;
+    flex-shrink: 0;
+}
+
+.ranking-info {
+    min-width: 0;
+}
+
+.ranking-meta-top {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.35rem;
+}
+
+.ranking-chip {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+}
+
+.ranking-chip.warm {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.ranking-info h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+    line-height: 1.25;
+}
+
+.ranking-author {
+    margin: 0.18rem 0 0.48rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.ranking-blurb {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.48;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.ranking-stats {
+    margin-top: 0.55rem;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    display: flex;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.ranking-stats i {
+    color: var(--accent);
+    margin-right: 0.25rem;
+}
+
+/* Ranking 2: Mais Bem Avaliados */
+.rated-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.05rem;
+}
+
+.rated-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    box-shadow: var(--shadow-sm);
+    transition: transform var(--transition), border-color var(--transition);
+}
+
+.rated-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--amber);
+}
+
+.rated-top {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+}
+
+.rated-cover-wrap {
+    width: 68px;
+    height: 102px;
+    flex-shrink: 0;
+}
+
+.rated-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.rated-head h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    line-height: 1.25;
+}
+
+.rated-head p {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.rated-blurb {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
+}
+
+.rated-footer {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+/* Blog Bottom CTA & Footer */
+.blog-cta-banner {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 2rem 2.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+}
+
+.blog-cta-banner h2 {
+    margin: 0 0 0.3rem;
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+}
+
+.blog-cta-banner p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+}
+
+.blog-footer {
+    border-top: 1px solid var(--border);
+    padding: 1.6rem 1.4rem;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+/* Back to blog button inside Auth card */
+.auth-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 1.15rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: color var(--transition);
+}
+
+.auth-back-btn:hover {
+    color: var(--accent);
+}
+
+/* =====================================================
+   DASHBOARD SUGGESTIONS
+   ===================================================== */
+.suggestions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 0.95rem;
+}
+
+.suggestion-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.95rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    transition: border-color var(--transition), transform var(--transition);
+}
+
+.suggestion-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+.suggestion-top {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+}
+
+.suggestion-cover-wrap {
+    width: 60px;
+    height: 90px;
+    flex-shrink: 0;
+}
+
+.suggestion-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.suggestion-reason {
+    display: inline-block;
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    margin-bottom: 0.35rem;
+}
+
+.suggestion-info h4 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.97rem;
+    line-height: 1.25;
+}
+
+.suggestion-info p {
+    margin: 0.18rem 0 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.suggestion-pages {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.suggestion-blurb {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.48;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.suggestion-card .btn {
+    margin-top: auto;
+    min-height: 36px;
+}
+
+/* Source tag inside search results */
+.result-badge-pt {
+    background: var(--sage-soft) !important;
+    color: var(--sage) !important;
+    border-color: transparent !important;
+    font-weight: 700;
+}
+
+/* Responsive adjustments for Blog */
+@media (max-width: 960px) {
+    .ranking-list {
+        grid-template-columns: 1fr;
+    }
+
+    .rated-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    .blog-nav {
+        display: none;
+    }
+
+    .blog-hero {
+        padding: 2.1rem 1.35rem;
+    }
+
+    .rated-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ranking-card {
+        grid-template-columns: 74px 1fr;
+        gap: 0.85rem;
+    }
+
+    .rank-number {
+        display: none;
+    }
+
+    .ranking-cover-wrap {
+        width: 74px;
+        height: 112px;
+    }
+
+    .blog-cta-banner {
+        padding: 1.45rem;
+    }
+}
+
+/* =====================================================
    AUTH SCREEN
    ===================================================== */
 .auth-screen {

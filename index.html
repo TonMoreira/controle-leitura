@@ -17,11 +17,111 @@
 
 <body>
     <!-- ==========================================
+         PUBLIC BLOG LANDING PAGE (BEFORE LOGIN)
+         ========================================== -->
+    <div id="blog-screen" class="blog-screen">
+        <header class="blog-header">
+            <div class="blog-header-inner">
+                <a href="#blog-top" class="sidebar-brand blog-brand-link">
+                    <div class="brand-mark small">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <span class="brand-title small">Estante<span>.</span></span>
+                </a>
+
+                <nav class="blog-nav" aria-label="Seções do blog">
+                    <a href="#ranking-mais-lidos">Mais lidos</a>
+                    <a href="#ranking-avaliados">Mais bem avaliados</a>
+                </nav>
+
+                <div class="blog-header-actions">
+                    <button type="button" class="icon-btn" id="theme-toggle-blog" aria-label="Alternar tema">
+                        <i class="fa-solid fa-sun"></i>
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="blog-login-btn">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Login</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main id="blog-top" class="blog-main">
+            <!-- Hero -->
+            <section class="blog-hero">
+                <div class="blog-hero-content">
+                    <span class="blog-kicker">
+                        <i class="fa-solid fa-feather-pointed"></i> Diário &amp; Curadoria de Leitura
+                    </span>
+                    <h1 class="blog-hero-title">Boas histórias merecem ser <span>lembradas página por página</span>.</h1>
+                    <p class="blog-hero-subtitle">
+                        Explore os rankings da nossa estante com os títulos mais lidos e os mais bem avaliados pelo público brasileiro — e entre na sua conta para acompanhar seus livros físicos com métricas reais.
+                    </p>
+                    <div class="blog-hero-cta">
+                        <button type="button" class="btn btn-primary" data-open-auth="register">
+                            <i class="fa-solid fa-book-bookmark"></i>
+                            <span>Começar minha estante</span>
+                        </button>
+                        <a href="#ranking-mais-lidos" class="btn btn-secondary">
+                            <span>Explorar rankings</span>
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Ranking 1: Mais Lidos -->
+            <section id="ranking-mais-lidos" class="blog-section">
+                <div class="blog-section-head">
+                    <div>
+                        <p class="page-eyebrow">Tendências do blog</p>
+                        <h2 class="blog-section-title">Ranking dos mais lidos</h2>
+                    </div>
+                    <p class="blog-section-desc">Os livros físicos que mais aparecem nas mesas de cabeceira e clubes de leitura no Brasil.</p>
+                </div>
+                <div id="blog-most-read-grid" class="ranking-list"></div>
+            </section>
+
+            <!-- Ranking 2: Mais Bem Avaliados -->
+            <section id="ranking-avaliados" class="blog-section">
+                <div class="blog-section-head">
+                    <div>
+                        <p class="page-eyebrow">Favoritos dos leitores</p>
+                        <h2 class="blog-section-title">Ranking dos mais bem avaliados</h2>
+                    </div>
+                    <p class="blog-section-desc">Obras com notas mais altas por profundidade, escrita marcante e impacto após a última página.</p>
+                </div>
+                <div id="blog-top-rated-grid" class="rated-grid"></div>
+            </section>
+
+            <!-- Bottom CTA -->
+            <section class="blog-cta-banner">
+                <div>
+                    <h2>Pronto para organizar suas leituras físicas?</h2>
+                    <p>Cadastre seus livros, marque a página atual e receba sugestões personalizadas direto no seu dashboard.</p>
+                </div>
+                <button type="button" class="btn btn-primary" data-open-auth="login">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Acessar minha conta</span>
+                </button>
+            </section>
+        </main>
+
+        <footer class="blog-footer">
+            <p><strong>Estante.</strong> — Curadoria e controle de leitura de livros físicos.</p>
+        </footer>
+    </div>
+
+    <!-- ==========================================
          AUTH SCREEN (LOGIN / CADASTRO)
          ========================================== -->
-    <div id="auth-screen" class="auth-screen">
+    <div id="auth-screen" class="auth-screen hidden">
         <div class="auth-ambient"></div>
         <div class="auth-card">
+            <button type="button" class="auth-back-btn" id="auth-back-to-blog">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Voltar ao blog</span>
+            </button>
             <div class="auth-brand">
                 <div class="brand-mark">
                     <i class="fa-solid fa-book-open"></i>
@@ -343,6 +443,21 @@
                         </button>
                     </div>
                     <div id="continue-reading-list" class="continue-list"></div>
+                </section>
+
+                <!-- Personalized Suggestions -->
+                <section class="panel suggestions-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3 class="panel-title">Sugestões conforme suas leituras</h3>
+                            <p class="panel-subtitle" id="suggestions-subtitle">Recomendações escolhidas com base no que você está lendo e avaliou</p>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-sm" id="refresh-suggestions-btn">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Outras ideias</span>
+                        </button>
+                    </div>
+                    <div id="dashboard-suggestions-list" class="suggestions-grid"></div>
                 </section>
             </section>
 
