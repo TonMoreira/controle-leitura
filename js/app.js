@@ -8,10 +8,21 @@
 (() => {
     'use strict';
 
-    const STORAGE_USERS_KEY = 'estante_users_v1';
-    const STORAGE_SESSION_KEY = 'estante_session_v1';
+    // Supabase Cloud Configuration (Publishable Key — safe for browser with RLS enabled)
+    const SUPABASE_URL = 'https://qxdnfyfncwmfangofplf.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xCGopAvJT4nfYE1zOQHikw_s8WwURIU';
     const STORAGE_THEME_KEY = 'estante_theme_v1';
-    const STORAGE_DATA_PREFIX = 'estante_data_v1_';
+
+    const sb =
+        window.supabase && typeof window.supabase.createClient === 'function'
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                  auth: {
+                      persistSession: true,
+                      autoRefreshToken: true,
+                      detectSessionInUrl: true,
+                  },
+              })
+            : null;
 
     // Curated catalog of popular & acclaimed books in Brazil
     // Used for Blog Rankings, personalized Dashboard Suggestions, and instant Portuguese search matches
@@ -506,74 +517,106 @@
     }
 
     // =====================================================
-    // STORAGE (USERS, SESSION, DATA, THEME)
+    // SUPABASE DATA LAYER (CLOUD SYNC)
     // =====================================================
-    function loadUsers() {
-        try {
-            return JSON.parse(localStorage.getItem(STORAGE_USERS_KEY)) || {};
-        } catch {
-            return {};
-        }
+    function mapDbBookToClient(row) {
+        return {
+            id: row.id,
+            externalId: row.external_id || '',
+            title: row.title || 'Sem título',
+            author: row.author || 'Autor desconhecido',
+            totalPages: Math.max(1, Number(row.total_pages) || 200),
+            currentPage: Math.max(0, Number(row.current_page) || 0),
+            publisher: row.publisher || '',
+            year: row.year || '',
+            category: row.category || '',
+            isbn: row.isbn || '',
+            cover: secureCoverUrl(row.cover || ''),
+            color: row.color || '',
+            notes: row.notes || '',
+            rating: Math.max(0, Math.min(5, Number(row.rating) || 0)),
+            addedAt: row.added_at || new Date().toISOString(),
+            updatedAt: row.updated_at || row.added_at || new Date().toISOString(),
+        };
     }
 
-    function saveUsers(users) {
-        localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
+    function mapClientBookToDb(book, userId) {
+        return {
+            user_id: userId,
+            external_id: book.externalId || '',
+            title: String(book.title || '').trim(),
+            author: String(book.author || 'Autor desconhecido').trim(),
+            total_pages: Math.max(1, Number(book.totalPages) || 200),
+            current_page: Math.max(0, Math.min(Math.max(1, Number(book.totalPages) || 200), Number(book.currentPage) || 0)),
+            publisher: String(book.publisher || '').trim(),
+            year: String(book.year || '').trim(),
+            category: String(book.category || '').trim(),
+            isbn: String(book.isbn || '').trim(),
+            cover: secureCoverUrl(book.cover || ''),
+            color: String(book.color || ''),
+            notes: String(book.notes || '').trim(),
+            rating: Math.max(0, Math.min(5, Number(book.rating) || 0)),
+            updated_at: new Date().toISOString(),
+        };
     }
 
-    function getUserDataKey(emailKey) {
-        return STORAGE_DATA_PREFIX + emailKey;
-    }
+    async function loadUserDataFromCloud(userId, fallbackName = '') {
+        const empty = { books: [], goal: 12, readingLog: {} };
+        if (!sb || !userId) return empty;
 
-    function loadUserData(emailKey) {
-        const fallback = { books: [], goal: 12, readingLog: {} };
-        try {
-            const raw = localStorage.getItem(getUserDataKey(emailKey));
-            if (!raw) return fallback;
-            const parsed = JSON.parse(raw);
-            return {
-                books: Array.isArray(parsed.books) ? parsed.books : [],
-                goal: Math.max(1, Number(parsed.goal) || 12),
-                readingLog: parsed.readingLog && typeof parsed.readingLog === 'object' ? parsed.readingLog : {},
-            };
-        } catch {
-            return fallback;
-        }
-    }
+        const [profileRes, booksRes, logsRes] = await Promise.all([
+            sb.from('profiles').select('display_name, annual_goal').eq('user_id', userId).maybeSingle(),
+            sb.from('books').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+            sb.from('reading_logs').select('log_date, pages_read').eq('user_id', userId),
+        ]);
 
-    function saveUserData() {
-        if (!state.user) return;
-        localStorage.setItem(getUserDataKey(state.user.key), JSON.stringify(state.data));
-    }
+        let goal = 12;
+        let displayName = fallbackName;
 
-    function saveSession(emailKey, remember) {
-        const payload = JSON.stringify({ key: emailKey, remember: Boolean(remember) });
-        if (remember) {
-            localStorage.setItem(STORAGE_SESSION_KEY, payload);
-            sessionStorage.removeItem(STORAGE_SESSION_KEY);
+        if (profileRes.data) {
+            goal = Math.max(1, Number(profileRes.data.annual_goal) || 12);
+            if (profileRes.data.display_name) displayName = profileRes.data.display_name;
         } else {
-            sessionStorage.setItem(STORAGE_SESSION_KEY, payload);
-            localStorage.removeItem(STORAGE_SESSION_KEY);
+            // Create initial profile row if missing
+            await sb.from('profiles').upsert({
+                user_id: userId,
+                display_name: fallbackName || '',
+                annual_goal: 12,
+                updated_at: new Date().toISOString(),
+            });
         }
+
+        const books = Array.isArray(booksRes.data) ? booksRes.data.map(mapDbBookToClient) : [];
+        const readingLog = {};
+        if (Array.isArray(logsRes.data)) {
+            logsRes.data.forEach((row) => {
+                if (row.log_date) {
+                    readingLog[row.log_date] = Math.max(0, Number(row.pages_read) || 0);
+                }
+            });
+        }
+
+        return { books, goal, readingLog, displayName };
     }
 
-    function clearSession() {
-        localStorage.removeItem(STORAGE_SESSION_KEY);
-        sessionStorage.removeItem(STORAGE_SESSION_KEY);
-    }
-
-    function restoreSession() {
-        try {
-            const raw = localStorage.getItem(STORAGE_SESSION_KEY) || sessionStorage.getItem(STORAGE_SESSION_KEY);
-            if (!raw) return null;
-            const session = JSON.parse(raw);
-            const users = loadUsers();
-            if (session && session.key && users[session.key]) {
-                return users[session.key];
-            }
-        } catch {
-            return null;
+    function translateAuthError(message = '') {
+        const msg = message.toLowerCase();
+        if (msg.includes('invalid login credentials')) {
+            return 'E-mail ou senha incorretos. Confira seus dados e tente novamente.';
         }
-        return null;
+        if (msg.includes('email not confirmed')) {
+            return 'Confirme seu e-mail antes de entrar (verifique sua caixa de entrada e spam).';
+        }
+        if (msg.includes('user already registered')) {
+            return 'Este e-mail já está cadastrado. Vá para a aba "Entrar".';
+        }
+        if (msg.includes('password should be at least')) {
+            return 'A senha deve ter pelo menos 6 caracteres.';
+        }
+        if (msg.includes('rate limit') || msg.includes('too many requests')) {
+            return 'Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.';
+        }
+        return message || 'Não foi possível concluir a operação. Tente novamente.';
     }
 
     // Theme
@@ -702,20 +745,43 @@
         $('#register-error').classList.add('hidden');
     }
 
-    function enterApp(user) {
-        state.user = user;
-        state.data = loadUserData(user.key);
+    async function enterApp(authUser) {
+        const email = authUser.email || '';
+        const metaName = (authUser.user_metadata && authUser.user_metadata.name) || email.split('@')[0] || 'Leitor';
+
+        state.user = {
+            id: authUser.id,
+            key: authUser.id,
+            email,
+            name: metaName,
+        };
 
         $('#blog-screen').classList.add('hidden');
         $('#auth-screen').classList.add('hidden');
         $('#app-shell').classList.remove('hidden');
 
-        const firstName = user.name.trim().split(/\s+/)[0] || user.name;
+        // Load synced data from Supabase
+        try {
+            const cloud = await loadUserDataFromCloud(authUser.id, metaName);
+            state.data = {
+                books: cloud.books,
+                goal: cloud.goal,
+                readingLog: cloud.readingLog,
+            };
+            if (cloud.displayName) {
+                state.user.name = cloud.displayName;
+            }
+        } catch (err) {
+            console.error('Erro ao carregar dados do Supabase:', err);
+            showToast('Não foi possível sincronizar seus dados agora.', 'error');
+        }
+
+        const firstName = state.user.name.trim().split(/\s+/)[0] || state.user.name;
         $('#greeting-name').textContent = firstName;
-        $('#user-name-desktop').textContent = user.name;
-        $('#user-email-desktop').textContent = user.email;
+        $('#user-name-desktop').textContent = state.user.name;
+        $('#user-email-desktop').textContent = state.user.email;
         $('#user-avatar-desktop').textContent = firstName.charAt(0).toUpperCase();
-        $('#settings-user-label').textContent = `${user.name} (${user.email})`;
+        $('#settings-user-label').textContent = `${state.user.name} (${state.user.email})`;
         $('#settings-goal-input').value = state.data.goal;
 
         const now = new Date();
@@ -733,53 +799,52 @@
 
     async function handleLogin(event) {
         event.preventDefault();
-        const emailRaw = $('#login-email').value.trim();
-        const emailKey = normalizeKey(emailRaw);
+        const email = $('#login-email').value.trim().toLowerCase();
         const password = $('#login-password').value;
-        const remember = $('#login-remember').checked;
         const errorEl = $('#login-error');
+        const submitBtn = event.target.querySelector('button[type="submit"]');
 
         errorEl.classList.add('hidden');
 
-        const users = loadUsers();
-        const user = users[emailKey];
-        if (!user) {
-            errorEl.textContent = 'Conta não encontrada. Crie uma conta na aba "Criar conta".';
+        if (!sb) {
+            errorEl.textContent = 'Erro ao conectar com o servidor. Recarregue a página.';
             errorEl.classList.remove('hidden');
             return;
         }
 
-        const hash = await hashPassword(password);
-        if (hash !== user.passwordHash) {
-            errorEl.textContent = 'Senha incorreta. Tente novamente.';
+        if (submitBtn) submitBtn.disabled = true;
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (submitBtn) submitBtn.disabled = false;
+
+        if (error || !data || !data.user) {
+            errorEl.textContent = translateAuthError(error ? error.message : '');
             errorEl.classList.remove('hidden');
             return;
         }
 
-        saveSession(emailKey, remember);
-        enterApp(user);
-        showToast(`Bem-vindo de volta, ${user.name.split(/\s+/)[0]}!`, 'success');
+        await enterApp(data.user);
+        showToast(`Bem-vindo de volta, ${state.user.name.split(/\s+/)[0]}!`, 'success');
     }
 
     async function handleRegister(event) {
         event.preventDefault();
         const name = $('#register-name').value.trim();
-        const emailRaw = $('#register-email').value.trim();
-        const emailKey = normalizeKey(emailRaw);
+        const email = $('#register-email').value.trim().toLowerCase();
         const password = $('#register-password').value;
         const confirm = $('#register-confirm').value;
         const errorEl = $('#register-error');
+        const submitBtn = event.target.querySelector('button[type="submit"]');
 
         errorEl.classList.add('hidden');
 
-        if (!name || !emailKey) {
-            errorEl.textContent = 'Preencha seu nome e e-mail ou usuário.';
+        if (!name || !email) {
+            errorEl.textContent = 'Preencha seu nome e e-mail.';
             errorEl.classList.remove('hidden');
             return;
         }
 
-        if (password.length < 4) {
-            errorEl.textContent = 'A senha deve ter pelo menos 4 caracteres.';
+        if (password.length < 6) {
+            errorEl.textContent = 'A senha deve ter pelo menos 6 caracteres.';
             errorEl.classList.remove('hidden');
             return;
         }
@@ -790,39 +855,56 @@
             return;
         }
 
-        const users = loadUsers();
-        if (users[emailKey]) {
-            errorEl.textContent = 'Já existe uma conta cadastrada com esse e-mail ou usuário.';
+        if (!sb) {
+            errorEl.textContent = 'Erro ao conectar com o servidor. Recarregue a página.';
             errorEl.classList.remove('hidden');
             return;
         }
 
-        const passwordHash = await hashPassword(password);
-        const newUser = {
-            key: emailKey,
-            name,
-            email: emailRaw,
-            passwordHash,
-            createdAt: new Date().toISOString(),
-        };
+        if (submitBtn) submitBtn.disabled = true;
+        const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: {
+                data: { name },
+                emailRedirectTo: window.location.origin + window.location.pathname,
+            },
+        });
+        if (submitBtn) submitBtn.disabled = false;
 
-        users[emailKey] = newUser;
-        saveUsers(users);
-        saveSession(emailKey, true);
+        if (error) {
+            errorEl.textContent = translateAuthError(error.message);
+            errorEl.classList.remove('hidden');
+            return;
+        }
 
-        localStorage.setItem(
-            getUserDataKey(emailKey),
-            JSON.stringify({ books: [], goal: 12, readingLog: {} })
-        );
-
-        enterApp(newUser);
-        showToast('Conta criada! Sua biblioteca está pronta.', 'success');
+        if (data && data.session && data.user) {
+            await sb.from('profiles').upsert({
+                user_id: data.user.id,
+                display_name: name,
+                annual_goal: 12,
+                updated_at: new Date().toISOString(),
+            });
+            await enterApp(data.user);
+            showToast('Conta criada na nuvem! Sua biblioteca está pronta.', 'success');
+        } else {
+            // Email confirmation required by Supabase Auth
+            showToast('Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.', 'info');
+            switchAuthTab('login');
+            $('#login-email').value = email;
+            $('#login-error').textContent =
+                'Quase lá! Enviamos um link de confirmação para o seu e-mail. Confirme e faça login.';
+            $('#login-error').classList.remove('hidden');
+        }
     }
 
-    function handleLogout() {
+    async function handleLogout() {
         closeAllModals();
-        clearSession();
+        if (sb) {
+            await sb.auth.signOut();
+        }
         state.user = null;
+        state.data = { books: [], goal: 12, readingLog: {} };
         if (state.weeklyChart) {
             state.weeklyChart.destroy();
             state.weeklyChart = null;
@@ -1610,32 +1692,39 @@
             .join('');
     }
 
-    function addBookToLibrary(bookInput) {
-        const now = new Date().toISOString();
-        const newBook = {
-            id: generateId(),
-            externalId: bookInput.externalId || '',
-            title: bookInput.title.trim(),
-            author: (bookInput.author || 'Autor desconhecido').trim(),
-            totalPages: Math.max(1, Number(bookInput.totalPages) || 200),
-            currentPage: 0,
-            publisher: (bookInput.publisher || '').trim(),
-            year: (bookInput.year || '').trim(),
-            category: (bookInput.category || '').trim(),
-            isbn: (bookInput.isbn || '').trim(),
-            cover: secureCoverUrl(bookInput.cover || ''),
-            color: bookInput.color || '',
-            notes: (bookInput.notes || '').trim(),
-            rating: 0,
-            addedAt: now,
-            updatedAt: now,
-        };
+    async function addBookToLibrary(bookInput) {
+        if (!sb || !state.user) return;
 
+        const payload = mapClientBookToDb(
+            {
+                externalId: bookInput.externalId || '',
+                title: bookInput.title,
+                author: bookInput.author || 'Autor desconhecido',
+                totalPages: Math.max(1, Number(bookInput.totalPages) || 200),
+                currentPage: 0,
+                publisher: bookInput.publisher || '',
+                year: bookInput.year || '',
+                category: bookInput.category || '',
+                isbn: bookInput.isbn || '',
+                cover: secureCoverUrl(bookInput.cover || ''),
+                color: bookInput.color || '',
+                notes: bookInput.notes || '',
+                rating: 0,
+            },
+            state.user.id
+        );
+
+        const { data, error } = await sb.from('books').insert(payload).select('*').single();
+        if (error || !data) {
+            showToast('Erro ao salvar livro na nuvem. Tente novamente.', 'error');
+            return;
+        }
+
+        const newBook = mapDbBookToClient(data);
         state.data.books.unshift(newBook);
-        saveUserData();
         renderAll();
         closeModal('add-book-modal');
-        showToast(`"${newBook.title}" adicionado à biblioteca!`, 'success');
+        showToast(`"${newBook.title}" adicionado e sincronizado!`, 'success');
 
         switchView('library');
         openBookDetail(newBook.id);
@@ -1727,36 +1816,70 @@
         openModal('book-detail-modal');
     }
 
-    function handleSaveBookDetail(event) {
+    async function handleSaveBookDetail(event) {
         event.preventDefault();
+        if (!sb || !state.user) return;
+
         const book = state.data.books.find((b) => b.id === state.editingBookId);
         if (!book) return;
 
         const previousPage = Math.max(0, Number(book.currentPage) || 0);
         const totalPages = Math.max(1, Number($('#detail-total-pages').value) || 1);
         const currentPage = Math.min(totalPages, Math.max(0, Number($('#detail-current-page').value) || 0));
-
         const delta = currentPage - previousPage;
-        if (delta > 0) {
-            const todayKey = getLocalDateKey();
-            state.data.readingLog[todayKey] = (Number(state.data.readingLog[todayKey]) || 0) + delta;
+        const wasCompleted = getBookStatus(book) === 'completed';
+        const nowIso = new Date().toISOString();
+
+        const updatePayload = {
+            total_pages: totalPages,
+            current_page: currentPage,
+            category: $('#detail-category').value.trim(),
+            publisher: $('#detail-publisher').value.trim(),
+            year: $('#detail-year').value.trim(),
+            isbn: $('#detail-isbn').value.trim(),
+            notes: $('#detail-notes').value.trim(),
+            rating: state.editingRating,
+            updated_at: nowIso,
+        };
+
+        const { error } = await sb
+            .from('books')
+            .update(updatePayload)
+            .eq('id', book.id)
+            .eq('user_id', state.user.id);
+
+        if (error) {
+            showToast('Erro ao salvar progresso na nuvem.', 'error');
+            return;
         }
 
-        const wasCompleted = getBookStatus(book) === 'completed';
+        if (delta > 0) {
+            const todayKey = getLocalDateKey();
+            const newTotalToday = (Number(state.data.readingLog[todayKey]) || 0) + delta;
+            state.data.readingLog[todayKey] = newTotalToday;
+            await sb.from('reading_logs').upsert(
+                {
+                    user_id: state.user.id,
+                    log_date: todayKey,
+                    pages_read: newTotalToday,
+                    updated_at: nowIso,
+                },
+                { onConflict: 'user_id,log_date' }
+            );
+        }
 
         book.totalPages = totalPages;
         book.currentPage = currentPage;
-        book.category = $('#detail-category').value.trim();
-        book.publisher = $('#detail-publisher').value.trim();
-        book.year = $('#detail-year').value.trim();
-        book.isbn = $('#detail-isbn').value.trim();
-        book.notes = $('#detail-notes').value.trim();
+        book.category = updatePayload.category;
+        book.publisher = updatePayload.publisher;
+        book.year = updatePayload.year;
+        book.isbn = updatePayload.isbn;
+        book.notes = updatePayload.notes;
         book.rating = state.editingRating;
-        book.updatedAt = new Date().toISOString();
+        book.updatedAt = nowIso;
 
         const isNowCompleted = getBookStatus(book) === 'completed';
 
-        saveUserData();
         renderAll();
         closeModal('book-detail-modal');
 
@@ -1767,14 +1890,26 @@
         }
     }
 
-    function handleDeleteBook() {
+    async function handleDeleteBook() {
+        if (!sb || !state.user) return;
+
         const book = state.data.books.find((b) => b.id === state.editingBookId);
         if (!book) return;
 
         if (!window.confirm(`Remover "${book.title}" da sua biblioteca?`)) return;
 
+        const { error } = await sb
+            .from('books')
+            .delete()
+            .eq('id', book.id)
+            .eq('user_id', state.user.id);
+
+        if (error) {
+            showToast('Erro ao remover livro da nuvem.', 'error');
+            return;
+        }
+
         state.data.books = state.data.books.filter((b) => b.id !== book.id);
-        saveUserData();
         renderAll();
         closeModal('book-detail-modal');
         showToast('Livro removido da biblioteca.', 'info');
@@ -1783,10 +1918,23 @@
     // =====================================================
     // SETTINGS & JSON BACKUP
     // =====================================================
-    function handleSaveGoal() {
+    async function handleSaveGoal() {
+        if (!sb || !state.user) return;
+
         const value = Math.max(1, Math.min(365, Number($('#settings-goal-input').value) || 12));
+        const { error } = await sb.from('profiles').upsert({
+            user_id: state.user.id,
+            display_name: state.user.name,
+            annual_goal: value,
+            updated_at: new Date().toISOString(),
+        });
+
+        if (error) {
+            showToast('Erro ao salvar meta anual.', 'error');
+            return;
+        }
+
         state.data.goal = value;
-        saveUserData();
         renderDashboard();
         showToast(`Meta anual atualizada para ${value} livros.`, 'success');
     }
@@ -1794,7 +1942,7 @@
     function handleExportBackup() {
         const payload = {
             app: 'Estante - Controle de Leitura',
-            version: 1,
+            version: 2,
             exportedAt: new Date().toISOString(),
             user: state.user ? state.user.name : '',
             data: state.data,
@@ -1811,27 +1959,63 @@
 
     function handleImportBackup(event) {
         const file = event.target.files && event.target.files[0];
-        if (!file) return;
+        if (!file || !sb || !state.user) return;
 
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
             try {
                 const parsed = JSON.parse(String(reader.result));
                 const imported = parsed.data || parsed;
                 if (!Array.isArray(imported.books)) {
                     throw new Error('Formato inválido');
                 }
-                state.data = {
-                    books: imported.books,
-                    goal: Math.max(1, Number(imported.goal) || 12),
-                    readingLog:
-                        imported.readingLog && typeof imported.readingLog === 'object' ? imported.readingLog : {},
-                };
-                saveUserData();
+
+                // Upload imported books to Supabase
+                const existingTitles = new Set(state.data.books.map((b) => normalizeKey(b.title)));
+                const rowsToInsert = imported.books
+                    .filter((b) => b && b.title && !existingTitles.has(normalizeKey(b.title)))
+                    .map((b) => mapClientBookToDb(b, state.user.id));
+
+                if (rowsToInsert.length > 0) {
+                    const { data: inserted } = await sb.from('books').insert(rowsToInsert).select('*');
+                    if (Array.isArray(inserted)) {
+                        state.data.books.unshift(...inserted.map(mapDbBookToClient));
+                    }
+                }
+
+                if (imported.goal) {
+                    const goal = Math.max(1, Number(imported.goal) || 12);
+                    state.data.goal = goal;
+                    await sb.from('profiles').upsert({
+                        user_id: state.user.id,
+                        display_name: state.user.name,
+                        annual_goal: goal,
+                        updated_at: new Date().toISOString(),
+                    });
+                }
+
+                if (imported.readingLog && typeof imported.readingLog === 'object') {
+                    const logRows = Object.entries(imported.readingLog)
+                        .filter(([dateStr, pages]) => /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && Number(pages) > 0)
+                        .map(([dateStr, pages]) => ({
+                            user_id: state.user.id,
+                            log_date: dateStr,
+                            pages_read: Math.max(0, Number(pages) || 0),
+                            updated_at: new Date().toISOString(),
+                        }));
+
+                    if (logRows.length > 0) {
+                        await sb.from('reading_logs').upsert(logRows, { onConflict: 'user_id,log_date' });
+                        logRows.forEach((r) => {
+                            state.data.readingLog[r.log_date] = r.pages_read;
+                        });
+                    }
+                }
+
                 $('#settings-goal-input').value = state.data.goal;
                 renderAll();
                 closeModal('settings-modal');
-                showToast(`${state.data.books.length} livro(s) importado(s)!`, 'success');
+                showToast(`${rowsToInsert.length} livro(s) importado(s) para a nuvem!`, 'success');
             } catch {
                 showToast('Arquivo de backup inválido.', 'error');
             }
@@ -2012,16 +2196,25 @@
     // =====================================================
     // BOOTSTRAP
     // =====================================================
-    function init() {
+    async function init() {
         const savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || 'dark';
         applyTheme(savedTheme);
         bindEvents();
         renderBlog();
 
-        const existingUser = restoreSession();
-        if (existingUser) {
-            enterApp(existingUser);
-        } else {
+        if (!sb) {
+            showBlogScreen();
+            return;
+        }
+
+        try {
+            const { data } = await sb.auth.getSession();
+            if (data && data.session && data.session.user) {
+                await enterApp(data.session.user);
+            } else {
+                showBlogScreen();
+            }
+        } catch {
             showBlogScreen();
         }
     }

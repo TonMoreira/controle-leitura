@@ -144,10 +144,10 @@
             <!-- Login Form -->
             <form id="login-form" class="auth-form" autocomplete="on">
                 <div class="form-group">
-                    <label for="login-email">E-mail ou usuário</label>
+                    <label for="login-email">E-mail</label>
                     <div class="input-icon">
-                        <i class="fa-regular fa-user"></i>
-                        <input id="login-email" type="text" placeholder="voce@exemplo.com" required autocomplete="username">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input id="login-email" type="email" placeholder="voce@exemplo.com" required autocomplete="email">
                     </div>
                 </div>
 
@@ -186,10 +186,10 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="register-email">E-mail ou usuário</label>
+                    <label for="register-email">E-mail</label>
                     <div class="input-icon">
                         <i class="fa-regular fa-envelope"></i>
-                        <input id="register-email" type="text" placeholder="voce@exemplo.com" required autocomplete="username">
+                        <input id="register-email" type="email" placeholder="voce@exemplo.com" required autocomplete="email">
                     </div>
                 </div>
 
@@ -197,7 +197,7 @@
                     <label for="register-password">Senha</label>
                     <div class="input-icon">
                         <i class="fa-solid fa-lock"></i>
-                        <input id="register-password" type="password" placeholder="Mínimo 4 caracteres" minlength="4" required autocomplete="new-password">
+                        <input id="register-password" type="password" placeholder="Mínimo 6 caracteres" minlength="6" required autocomplete="new-password">
                         <button type="button" class="password-toggle" data-target="register-password" aria-label="Mostrar senha">
                             <i class="fa-regular fa-eye"></i>
                         </button>
@@ -208,7 +208,7 @@
                     <label for="register-confirm">Confirmar senha</label>
                     <div class="input-icon">
                         <i class="fa-solid fa-shield-halved"></i>
-                        <input id="register-confirm" type="password" placeholder="Repita sua senha" minlength="4" required autocomplete="new-password">
+                        <input id="register-confirm" type="password" placeholder="Repita sua senha" minlength="6" required autocomplete="new-password">
                     </div>
                 </div>
 
@@ -221,8 +221,8 @@
             </form>
 
             <p class="auth-note">
-                <i class="fa-solid fa-circle-info"></i>
-                Sua conta e biblioteca ficam salvas localmente neste navegador. Você pode exportar e importar backup em JSON quando quiser usar em outro dispositivo.
+                <i class="fa-solid fa-cloud"></i>
+                Sua conta, livros e progresso ficam sincronizados na nuvem (Supabase). Acesse com o mesmo e-mail e senha no PC e no celular.
             </p>
         </div>
     </div>
@@ -798,8 +798,9 @@
     <!-- Toast Notifications -->
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-    <!-- Chart.js for crisp responsive dashboard charts -->
+    <!-- Chart.js & Supabase JS SDK -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
     <script src="js/app.js"></script>
 </body>
 

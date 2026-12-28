@@ -28,14 +28,10 @@ Aplicação web responsiva (PC e celular) para controlar a leitura de **livros f
 - HTML5
 - CSS3 (responsivo, Dark/Light mode)
 - JavaScript (ES6+)
+- **Supabase** (Auth + Postgres com Row Level Security)
 - Chart.js
 - Google Books API & Open Library API
 
-## Como publicar no GitHub Pages
+## Sincronização na nuvem
 
-1. Crie o repositório `controle-leitura` no GitHub.
-2. Envie os arquivos para a branch `main`.
-3. Em **Settings → Pages**, selecione a branch `main` e a pasta `/ (root)`.
-4. Acesse em `https://tonmoreira.github.io/controle-leitura/`.
-
-> **Observação:** como a aplicação é 100% estática (compatível com GitHub Pages), os dados da conta e da biblioteca ficam salvos no `localStorage` do navegador. Use **Conta e backup** para exportar ou importar seus dados entre dispositivos.
+Os dados de login, biblioteca, progresso por página, notas, avaliações e meta anual são salvos no **Supabase** (`sa-east-1`), com isolamento por usuário via **RLS (Row Level Security)**. Assim você pode entrar com o mesmo e-mail e senha no PC e no celular com tudo sincronizado automaticamente.
